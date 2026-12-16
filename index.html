@@ -52,6 +52,8 @@ button.tk.on{border-color:var(--green);background:var(--green)}
 .pill{border:1px solid var(--line);background:var(--card2);border-radius:8px;padding:4px 9px;font-size:12px;color:var(--muted)}.pill b{color:var(--text)}
 ul.ing{list-style:none}ul.ing li{font-size:13.5px;padding:5px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}
 ul.ing li:last-child{border-bottom:0}ul.ing .q{flex:0 0 46px;color:var(--gold);font-weight:700;text-align:right}
+.sub{font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--gold);margin:14px 0 4px}
+ol.steps{padding-left:20px}ol.steps li{font-size:13.5px;line-height:1.5;padding:5px 0 5px 4px;border-bottom:1px solid var(--line)}ol.steps li:last-child{border-bottom:0}ol.steps li::marker{color:var(--gold);font-weight:800}
 .tot{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);padding-top:10px}.tot b{color:var(--text)}
 details.all summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;font-weight:700;font-size:14px}
 details.all summary::-webkit-details-marker{display:none}
@@ -102,7 +104,7 @@ table.log td{text-align:right;padding:7px 4px;border-top:1px solid var(--line);f
    GOAL BOARD - diet + exercise only.  174 lb -> 150 lb, Dec 16, 2026 -> Feb 28, 2027
    A walk every day. Gym days: treadmill 95 min, 3.5 mph, 5% incline (5% is the floor) + curls. Outdoor days (no gym):
    100 min brisk walk outside at ~3.5 mph. Outdoor days default to Sat + Sun (Feb 18-19 instead that week);
-   flip any day with the chip. Food: anything under 1,300 kcal a day (math assumes 1,300); 1,800 on holidays.
+   flip any day with the chip. Food: one meal, anything under 1,300 kcal (math assumes 1,300; 1,800 on holidays). Suggested dinner + recipe each day.
    Doing every day as written lands ~149.6 lb on Feb 28. Data saves in this browser (localStorage).
    ========================================================================= */
 const CFG = {
@@ -119,13 +121,13 @@ const CFG = {
 /* ---------- food: kcal and protein per unit (USDA-style values) ---------- */
 const FOOD = {
   chicken: ['oz cooked chicken breast', 47, 8.8], sirloin: ['oz cooked top sirloin', 53, 8.7],
-  turkey: ['oz cooked 93% lean ground turkey', 50, 6.6], salmon: ['oz cooked salmon', 58, 6.3],
+  turkey: ['oz cooked 93% lean ground turkey', 50, 6.6], scallops: ['oz cooked sea scallops', 31, 5.8],
   beef: ['oz cooked 93% lean ground beef', 55, 7.5], shrimp: ['oz cooked shrimp', 28, 6.7],
   rice: ['cup cooked jasmine rice', 205, 4.3], russet: ['medium baked potato', 164, 4.6],
   sweet: ['large baked sweet potato', 160, 3.6], broccoli: ['cups steamed broccoli', 55, 3.7],
   greenbeans: ['cups green beans', 35, 2.0], stirveg: ['cups stir-fry vegetables', 50, 2.0],
   lettuce: ['cups lettuce / greens', 8, 0.6], beans: ['cup black beans', 227, 15.2],
-  salsa: ['cup salsa', 80, 3.0], cheddar: ['oz cheddar', 115, 7.0], avocado: ['avocado', 240, 3.0],
+  salsa: ['cup jarred salsa (cooked)', 80, 3.0], peppers: ['cups sliced bell peppers + onions', 40, 1.2], zucchini: ['cups sliced zucchini', 20, 1.4], cheddar: ['oz cheddar', 115, 7.0], avocado: ['avocado', 240, 3.0],
   oil: ['tbsp olive oil', 120, 0], sourcream: ['tbsp light sour cream', 30, 0.5],
   yogurt: ['cup 0% Greek yogurt', 130, 23], berries: ['cup berries', 70, 1], honey: ['tbsp honey', 64, 0],
   cottage: ['cup 1% cottage cheese', 163, 28], pasta: ['cup cooked whole-wheat pasta', 175, 7.5],
@@ -141,27 +143,66 @@ const DINNER = [
   ['Shrimp stir-fry', [['shrimp', 14], ['stirveg', 3], ['rice', 1.75], ['oil', 1], ['soy', 2], ['egg', 2], ['yogurt', 1], ['banana', 1], ['pb', 1]]],
   ['Chicken rice bowl', [['chicken', 12], ['rice', 2], ['broccoli', 2], ['oil', 1], ['yogurt', 1], ['berries', 1], ['pb', 1]]],
   ['Steak and potatoes', [['sirloin', 12], ['russet', 2], ['sourcream', 3], ['greenbeans', 2], ['oil', 1], ['yogurt', 1], ['berries', 1], ['honey', 1]]],
-  ['Turkey taco bowl', [['turkey', 12], ['rice', 1], ['beans', .5], ['salsa', .5], ['cheddar', 1.5], ['lettuce', 2], ['avocado', .5], ['yogurt', 1], ['berries', 1], ['honey', .5]]],
-  ['Salmon and sweet potato', [['salmon', 10], ['sweet', 1], ['rice', 1], ['broccoli', 2], ['cottage', 1.5], ['berries', 1], ['honey', 1], ['pb', 1]]],
-  ['Meat-sauce pasta', [['beef', 12], ['pasta', 2], ['marinara', .75], ['parm', 4], ['lettuce', 2], ['dressing', 1], ['yogurt', 1], ['berries', 1], ['honey', 1]]],
-  ['Burger plate', [['beef', 12], ['bun', 1], ['russet', 1], ['oil', 1], ['cheddar', 1], ['lettuce', 2], ['dressing', 1], ['yogurt', 1], ['berries', 1], ['honey', .75]]]
+  ['Turkey taco bowl', [['turkey', 12], ['rice', 1], ['beans', .5], ['salsa', .5], ['cheddar', 1.5], ['peppers', 1.5], ['oil', .5], ['yogurt', 1], ['berries', 1], ['honey', .5]]],
+  ['Seared scallops and sweet potato', [['scallops', 12], ['sweet', 1], ['rice', 1], ['broccoli', 2], ['oil', 1]]],
+  ['Meat-sauce pasta', [['beef', 12], ['pasta', 2], ['marinara', .75], ['parm', 4], ['zucchini', 2], ['yogurt', 1], ['berries', 1], ['honey', 1]]],
+  ['Burger plate', [['beef', 12], ['bun', 1], ['russet', 1], ['oil', 1], ['cheddar', 1], ['greenbeans', 1.5], ['yogurt', 1], ['berries', 1], ['honey', .75]]]
 ];
-// first meal in 2-meal mode (~500 kcal), rotates by weekday
-const LUNCH = [
-  ['Egg scramble + toast', [['egg', 3], ['whites', 1], ['toast', 2]]],
-  ['Yogurt bowl', [['yogurt', 1.5], ['berries', 1], ['banana', 1], ['pb', 1], ['honey', .5]]],
-  ['Turkey wrap + apple', [['deli', 5], ['wrap', 1], ['cheddar', 1], ['lettuce', 1], ['apple', 1]]],
-  ['Egg scramble + toast', [['egg', 3], ['whites', 1], ['toast', 2]]],
-  ['Yogurt bowl', [['yogurt', 1.5], ['berries', 1], ['banana', 1], ['pb', 1], ['honey', .5]]],
-  ['Turkey wrap + apple', [['deli', 5], ['wrap', 1], ['cheddar', 1], ['lettuce', 1], ['apple', 1]]],
-  ['Cottage cheese bowl', [['cottage', 1.5], ['berries', 1], ['banana', 1], ['honey', .5]]]
+// how to cook each dinner (index = weekday). q(k) = today's amount of ingredient k; raw = buy/raw weight of cooked oz
+const RAW = {chicken: .75, sirloin: .75, turkey: .75, beef: .75, scallops: .8, shrimp: .85};
+const raw = (k, q) => Math.round(q(k) / RAW[k]);
+const RECIPES = [
+  q => [`Cook ${fr(q('rice'))} cup rice (or microwave a pouch).`,
+        `Pat ${raw('shrimp', q)} oz raw shrimp dry (peeled, deveined). Heat half the oil in a large skillet or wok over high heat.`,
+        'Cook the shrimp 1–2 min per side until pink and opaque. Move to a plate.',
+        'Add the rest of the oil and the vegetables; stir-fry 3–4 min until crisp-tender.',
+        'Push the vegetables to the side, crack in the eggs and scramble 1 min.',
+        'Return the shrimp, add the rice and soy sauce, and toss 1–2 min until hot.',
+        'Dessert: Greek yogurt topped with sliced banana and peanut butter.'],
+  q => [`Season ${raw('chicken', q)} oz raw chicken breast with salt, pepper, garlic powder and paprika.`,
+        'Heat the oil in a skillet over medium-high. Cook the chicken 5–7 min per side until 165°F inside. Rest 5 min, then slice.',
+        `Meanwhile cook ${fr(q('rice'))} cups rice. Microwave the broccoli in a covered bowl with a splash of water, 4–5 min.`,
+        'Build the bowl: rice, broccoli, sliced chicken. Salt and pepper to taste (hot sauce is free).',
+        'Dessert: Greek yogurt with berries and peanut butter.'],
+  q => ['Prick the potatoes with a fork and microwave 8–10 min, flipping halfway, until soft (or bake at 400°F for 45–60 min).',
+        `Pat ${raw('sirloin', q)} oz raw sirloin dry; season well with salt and pepper.`,
+        'Heat the oil in a cast-iron pan over high until it just smokes. Sear the steak 3–4 min per side for medium-rare (130–135°F).',
+        'Rest the steak 5 min, then slice against the grain.',
+        'In the same pan, cook the green beans 4–5 min with a pinch of salt.',
+        'Split the potatoes and top with the light sour cream.',
+        'Dessert: Greek yogurt with berries and honey.'],
+  q => ['Heat the oil in a nonstick skillet over medium-high. Cook the sliced peppers and onions 6–8 min until soft and browned; set aside.',
+        `In the same skillet, brown ${raw('turkey', q)} oz raw 93% lean ground turkey, 6–8 min, breaking it up.`,
+        'Add 1 tbsp taco seasoning (or chili powder + cumin + garlic powder) and a splash of water; simmer 2 min.',
+        `Warm ${fr(q('rice'))} cup rice and the black beans (rinsed) in the microwave.`,
+        'Build the bowl: rice, beans, turkey and the cooked peppers and onions. Top with the cheddar and jarred salsa.',
+        'Dessert: Greek yogurt with berries and honey.'],
+  q => ['Prick the sweet potato with a fork and microwave 6–8 min until soft (or bake at 400°F for 45 min).',
+        `Cook ${fr(q('rice'))} cup rice. Microwave the broccoli in a covered bowl with a splash of water, 4–5 min.`,
+        `Pat ${raw('scallops', q)} oz raw sea scallops very dry with paper towels (dry = good sear); season with salt and pepper.`,
+        'Heat the oil in a skillet over high until it shimmers. Add the scallops in one layer, not touching.',
+        'Sear 2 min without moving until golden, flip and cook 1–2 min more until just opaque. Squeeze of lemon if you like.',
+        'Plate the scallops with the sweet potato, rice and broccoli.'],
+  q => [`Bring a pot of salted water to a boil; cook pasta for ${fr(q('pasta'))} cups cooked (about ${Math.round(q('pasta') * 1.9 * 10) / 10} oz dry) per the box. Drain.`,
+        `Brown ${raw('beef', q)} oz raw 93% lean ground beef in a skillet over medium-high, 6–8 min. Drain any fat.`,
+        'Add the sliced zucchini and cook 3–4 min until tender.',
+        'Add the marinara and a pinch of Italian seasoning; simmer 5 min.',
+        'Toss the pasta with the meat sauce; top with the parmesan.',
+        'Dessert: Greek yogurt with berries and honey.'],
+  q => ['Heat the oven to 425°F (air fryer: 400°F). Cut the potato into wedges, toss with the oil, salt, pepper and paprika.',
+        'Bake the wedges 25–30 min, flipping halfway (air fryer 18–20 min).',
+        `Shape ${raw('beef', q)} oz raw 93% lean ground beef into 2 patties; season with salt and pepper.`,
+        'Cook in a hot skillet or grill 3–4 min per side until 160°F. Add the cheddar for the last minute and cover to melt.',
+        'Meanwhile steam or sauté the green beans 4–5 min until tender.',
+        'Toast the bun and build the burger (mustard, ketchup and grilled onions are fine; no raw lettuce or tomato).',
+        'Dessert: Greek yogurt with berries and honey.']
 ];
 const tot = items => items.reduce((a, [k, q]) => [a[0] + FOOD[k][1] * q, a[1] + FOOD[k][2] * q], [0, 0]);
 const roundQ = (k, q) => { const u = FOOD[k][0]; if (u.startsWith('oz')) return Math.max(1, Math.round(q));
   if (COUNT.has(k)) return Math.max(.5, Math.round(q * 2) / 2); return Math.max(.25, Math.round(q * 4) / 4); };
 // shrink a dinner to a calorie target; quantities rounded to kitchen-friendly amounts, totals recomputed from them
 const scaleTo = (items, target) => { let best = null;   // try scale factors; keep the rounded version closest to the target
-  for (let f = 0.3; f <= 1.0001; f += 0.005) { const out = items.map(([k, q]) => [k, roundQ(k, q * f)]), t0 = tot(out)[0], d = t0 > target ? 1e9 : target - t0;   // closest without going over
+  for (let f = 0.3; f <= 2.5001; f += 0.005) { const out = items.map(([k, q]) => [k, roundQ(k, q * f)]), t0 = tot(out)[0], d = t0 > target ? 1e9 : target - t0;   // closest without going over
     if (!best || d < best[0]) best = [d, out]; }
   return best[1]; };
 
@@ -228,22 +269,12 @@ const projected = () => { const q = required(); return simEnd(q.grade, q.mins); 
 /* ---------- the day ---------- */
 const fr = q => { const w = Math.floor(q), f = Math.round((q - w) * 100) / 100, g = {0.25: '¼', 0.5: '½', 0.75: '¾'}[f] || '';
   return ((w ? w : '') + g) || String(q); };
-function meals(s) {
-  const d = dow(s), kc = dayKcal(s), two = S.meals === 2;
-  if (CFG.holidays[s]) {
-    const name = CFG.holidays[s] + ' dinner';
-    const tips = true ? ['Fill half the plate with turkey, ham, beef or fish first', 'One plate, no seconds; one small dessert', 'No drinks with calories before dinner']
-      : ['10–12 oz grilled chicken, steak or fish', 'Baked potato or 1 cup rice, double vegetables', 'Skip fried appetizers, the bread basket and dessert'];
-    if (!two) return [{id: 'meal1', when: 'Dinner', name, kcal: kc, prot: 140, tips}];
-    const [ln, li] = LUNCH[d], lt = tot(li);
-    return [{id: 'meal1', when: 'Meal 1 · ~2 pm', name: ln, items: li, kcal: lt[0], prot: lt[1]},
-            {id: 'meal2', when: 'Dinner', name, kcal: kc - lt[0], prot: 100, tips}];
-  }
-  const [dn, di] = DINNER[d];
-  if (!two) { const it = tot(di)[0] <= kc ? di : scaleTo(di, kc), t = tot(it); return [{id: 'meal1', when: 'Dinner · your one meal', name: dn, items: it, kcal: t[0], prot: t[1]}]; }
-  const [ln, li] = LUNCH[d], lt = tot(li), dItems = scaleTo(di, kc - lt[0]), dt = tot(dItems);
-  return [{id: 'meal1', when: 'Meal 1 · ~2 pm', name: ln, items: li, kcal: lt[0], prot: lt[1]},
-          {id: 'meal2', when: 'Meal 2 · dinner', name: dn, items: dItems, kcal: dt[0], prot: dt[1]}];
+const DESSERT = new Set(['yogurt', 'berries', 'honey', 'pb', 'banana', 'cottage']);
+function meals(s) {   // one suggested dinner, scaled to stay under the day's calories (1,300; holidays use the same suggestion)
+  const d = dow(s), kc = Math.min(dayKcal(s), CFG.kcal), [dn, all] = DINNER[d];
+  const di = all.filter(([k]) => !DESSERT.has(k));   // just the meal, no dessert
+  const it = scaleTo(di, kc), t = tot(it), qty = Object.fromEntries(it);
+  return [{id: 'meal1', name: dn, items: it, kcal: t[0], prot: t[1], steps: RECIPES[d](k => qty[k] || 0).filter(x => !x.startsWith('Dessert'))}];
 }
 function workouts(s) {
   const a = plan(s), lw = latest(s), lb = lw ? lw[1] : PLAN_W[s], T = [];
@@ -254,7 +285,7 @@ function workouts(s) {
   T.push({id: 'curls', when: 'After walk', t: 'Burnout curls: 35 \u2192 5 lb', d: '10 curls each arm at 35 lb, then 10 each arm at 30, 25, 20, 15, 10 and 5 lb. 7 weights, 140 curls total; move straight to the next weight.'});
   return T;
 }
-const checkIds = s => ['weigh', ...workouts(s).map(t => t.id), ...meals(s).map(m => m.id)];
+const checkIds = s => ['weigh', ...workouts(s).map(t => t.id)];
 const dayPct = s => { const ids = checkIds(s), c = S.checks[s] || {}; return ids.filter(i => c[i] || (i === 'weigh' && S.weight[s])).length / ids.length; };
 
 /* ---------- views ---------- */
@@ -279,27 +310,18 @@ function renderToday() {
   h += `<div class="panel"><div class="ph"><h3>Workouts</h3><span class="r">tap ○ when done</span></div>`;
   for (const t of workouts(s)) h += `<div class="task ${c[t.id] ? 'done' : ''}"><div class="tm">${t.when}</div><div class="bd"><div class="tt">${t.t}</div><div class="dd">${t.d}</div></div>${tk(t.id, c[t.id])}</div>`;
   h += `</div>`;
-  // meals
-  const ms = meals(s), kt = ms.reduce((a, m) => a + m.kcal, 0), pt = ms.reduce((a, m) => a + m.prot, 0);
-  h += `<div class="panel"><div class="ph"><h3>Food</h3><div class="seg"><button data-ml="1" class="${S.meals !== 2 ? 'on' : ''}">1 meal</button><button data-ml="2" class="${S.meals === 2 ? 'on' : ''}">2 meals</button></div></div>`;
-  for (const m of ms) {
-    h += `<div class="meal"><div class="top"><div class="nm"><small>${m.when}</small>${m.name}</div>${tk(m.id, c[m.id])}</div>
-      <div class="mac"><span class="pill"><b>${Math.round(m.kcal).toLocaleString()}</b> kcal</span><span class="pill"><b>${Math.round(m.prot)}</b> g protein</span></div>`;
-    h += m.items ? `<ul class="ing">${m.items.map(([k, q]) => `<li><span class="q">${fr(q)}</span><span>${FOOD[k][0]}</span></li>`).join('')}</ul>`
-      : `<ul class="ing">${m.tips.map(t => `<li><span class="q">•</span><span>${t}</span></li>`).join('')}</ul>`;
-    h += `</div>`;
-  }
-  h += `<div class="tot"><span>Day total</span><span><b>${Math.round(kt).toLocaleString()}</b> kcal · <b>${Math.round(pt)}</b> g protein</span></div>
-    <div class="foot">Eat anything you like as long as the day stays <b style="color:var(--text)">under 1,300 kcal</b>${CFG.holidays[s] ? ' (1,800 today)' : ''}; this is a suggestion that fits. Aim for 110+ g protein to hold onto muscle. Weigh meat cooked.</div></div>`;
-  h += `<details class="all panel"><summary><span>All days</span><span style="color:var(--muted);font-weight:500;font-size:12px">blue line = outdoor day</span></summary><div class="dl">${DAYS.map(d => { const q = dayPct(d);
-    return `<button data-day="${d}" class="${d === s ? 'sel' : ''} ${q >= 1 ? 'full' : ''} ${isRest(d) ? 'ng' : ''}">${WD[dow(d)]} ${short(d)}<span class="p">${S.weight[d] ? S.weight[d] + ' lb' : d > TODAY ? '—' : Math.round(q * 100) + '%'}</span></button>`; }).join('')}</div></details>`;
+  // food: just the suggested meal, ingredients and how to cook
+  const ml = meals(s)[0];
+  h += `<div class="panel"><div class="ph"><h3>Suggested meal</h3></div>
+    <div class="meal" style="padding-top:0"><div class="nm" style="font-size:18px">${ml.name}</div>
+    <div class="mac"><span class="pill"><b>${Math.round(ml.kcal).toLocaleString()}</b> kcal</span><span class="pill"><b>${Math.round(ml.prot)}</b> g protein</span></div>
+    <div class="sub">Ingredients</div><ul class="ing">${ml.items.map(([k, q]) => `<li><span class="q">${fr(q)}</span><span>${FOOD[k][0]}</span></li>`).join('')}</ul>
+    <div class="sub">How to cook</div><ol class="steps">${ml.steps.map(t => `<li>${t}</li>`).join('')}</ol></div></div>`;
   M.innerHTML = h;
   M.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const i = DAYS.indexOf(SEL) + +b.dataset.go; if (DAYS[i]) { SEL = DAYS[i]; render(); window.scrollTo(0, 0); } });
-  M.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { SEL = b.dataset.day; render(); window.scrollTo(0, 0); });
   const jt = document.getElementById('jt'); if (jt) jt.onclick = () => { SEL = clampDay(TODAY); render(); };
   document.getElementById('gym').onclick = () => { S.rest[s] = !isRest(s); save(); render(); };
   M.querySelectorAll('[data-tk]').forEach(b => b.onclick = () => { (S.checks[s] = S.checks[s] || {})[b.dataset.tk] = !S.checks[s][b.dataset.tk]; save(); render(); });
-  M.querySelectorAll('[data-ml]').forEach(b => b.onclick = () => { S.meals = +b.dataset.ml; save(); render(); });
   document.getElementById('wt').onchange = e => { const v = e.target.value.replace(/[^\d.]/g, '');
     if (v === '' || isNaN(+v) || +v < 80 || +v > 400) delete S.weight[s]; else S.weight[s] = +(+v).toFixed(1); save(); render(); };
 }
@@ -321,7 +343,7 @@ function renderProg() {
     <div class="kpi"><div class="k">Projected Feb 28</div><div class="v ${proj <= CFG.wGoal + 0.05 ? 'up' : 'down'}">${proj.toFixed(1)} lb</div><div class="s">From your last weigh-in, doing every remaining workout at the required length.</div></div>
     <div class="kpi"><div class="k">Pace needed</div><div class="v">${needWk.toFixed(1)} lb/wk</div><div class="s">${(now - CFG.wGoal).toFixed(1)} lb to go in ${daysLeft} days.</div></div>
     <div class="kpi"><div class="k">Gym workout now</div><div class="v ${required().grade > CFG.session.grade || required().mins > BASE ? 'down' : 'up'}">${required().mins} min @ ${+(required().grade * 100).toFixed(1)}%</div><div class="s">${required().grade > CFG.session.grade || required().mins > BASE ? `Raised from the base ${BASE} min @ ${Math.round(CFG.session.grade * 100)}% for your ${DAYS.filter(d => d >= FROM() && !isRest(d)).length} remaining gym days.` : `On the base plan: ${BASE} min @ ${Math.round(CFG.session.grade * 100)}%, ${CFG.session.mph} mph.`}</div></div>
-    <div class="kpi"><div class="k">Days completed</div><div class="v">${Math.round(done * 100)}%</div><div class="s">Share of workouts, meals and weigh-ins checked off through today.</div></div>
+    <div class="kpi"><div class="k">Days completed</div><div class="v">${Math.round(done * 100)}%</div><div class="s">Share of workouts and weigh-ins checked off through today.</div></div>
     <div class="kpi"><div class="k">Weigh-ins</div><div class="v">${weighIns().length}</div><div class="s">Daily scale weight swings 1–3 lb with water and salt; watch the trend.</div></div></div>`;
   const wi = weighIns().slice(-10).reverse();
   if (wi.length) h += `<div class="panel"><div class="ph"><h3>Recent weigh-ins</h3></div><table class="log"><tr><th>Date</th><th>Weight</th><th>Plan</th><th>vs plan</th></tr>${wi.map(d => { const df = S.weight[d] - PLAN_W[d];
