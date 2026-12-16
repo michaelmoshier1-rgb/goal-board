@@ -281,8 +281,8 @@ function workouts(s) {
   if (a.out) { T.push({id: 'am', when: 'Workout', t: `Outdoor walk \u2014 ${a.mins} min`, d: `No gym today. Brisk walk outside at ~${a.mph} mph \u2248 ${(a.mph * a.mins / 60).toFixed(1)} mi; hills are a bonus. About ${Math.round(perMin(lb, a.mph, a.grade) * a.mins)} kcal.`});
     T.push({id: 'curls', when: 'If you can', t: 'Burnout curls: 35 \u2192 5 lb', d: 'Only if dumbbells are around; otherwise skip today.'}); return T; }
   const m = a.mins, extra = m - BASE, gUp = Math.round((a.grade - CFG.session.grade) * 1000) / 10;
-  T.push({id: 'am', when: 'Workout', t: `Incline walk \u2014 ${m} min`, d: `Treadmill ${a.mph.toFixed(1)} mph at ${+(a.grade * 100).toFixed(1)}% incline \u2248 ${(a.mph * m / 60).toFixed(1)} mi. About ${Math.round(perMin(lb, a.mph, a.grade) * m)} kcal. Split into two blocks if you need to; total time is what counts.${gUp > 0 || extra > 0 ? ` Raised from the base ${BASE} min @ ${Math.round(CFG.session.grade * 100)}%${extra > 0 ? ` (+${extra} min)` : ''}${gUp > 0 ? ` (+${gUp}% incline)` : ''} to make up for extra outdoor days and/or weigh-ins above plan, so you still reach 150 by Feb 28.` : ''}`});
-  T.push({id: 'curls', when: 'After walk', t: 'Burnout curls: 35 \u2192 5 lb', d: '10 curls each arm at 35 lb, then 10 each arm at 30, 25, 20, 15, 10 and 5 lb. 7 weights, 140 curls total; move straight to the next weight.'});
+  T.push({id: 'am', when: 'Workout', t: `Incline walk \u2014 ${m} min`, d: `${a.mph.toFixed(1)} mph \u00b7 ${+(a.grade * 100).toFixed(1)}% incline`});
+  T.push({id: 'curls', when: 'After walk', t: 'Burnout curls: 35 \u2192 5 lb', d: ''});
   return T;
 }
 const checkIds = s => ['weigh', ...workouts(s).map(t => t.id)];
@@ -308,7 +308,7 @@ function renderToday() {
     <div class="cmp">Plan today <b>${pw.toFixed(1)}</b>${diff == null ? '' : `<br><span class="${diff <= 0.2 ? 'up' : 'down'}" style="font-weight:700">${diff <= 0 ? Math.abs(diff).toFixed(1) + ' lb ahead' : diff.toFixed(1) + ' lb behind'}</span>`}</div></div></div>`;
   // workouts
   h += `<div class="panel"><div class="ph"><h3>Workouts</h3><span class="r">tap ○ when done</span></div>`;
-  for (const t of workouts(s)) h += `<div class="task ${c[t.id] ? 'done' : ''}"><div class="tm">${t.when}</div><div class="bd"><div class="tt">${t.t}</div><div class="dd">${t.d}</div></div>${tk(t.id, c[t.id])}</div>`;
+  for (const t of workouts(s)) h += `<div class="task ${c[t.id] ? 'done' : ''}"><div class="tm">${t.when}</div><div class="bd"><div class="tt">${t.t}</div>${t.d ? `<div class="dd">${t.d}</div>` : ''}</div>${tk(t.id, c[t.id])}</div>`;
   h += `</div>`;
   // food: just the suggested meal, ingredients and how to cook
   const ml = meals(s)[0];
