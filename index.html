@@ -480,8 +480,7 @@ function renderShop() {
       return `<div class="task ${on ? 'done' : ''}" style="align-items:center"><div class="bd"><div class="tt" style="font-size:14.5px">${SHOP[k][1]}</div></div><div class="du" style="font-size:13px;color:var(--gold);padding:0">${SHOP[k][2](totals[k])}</div><button class="tk ${on ? 'on' : ''}" data-g="${k}" aria-label="Got it">${on ? '✓' : ''}</button></div>`; }).join('')}</div>`;
   }
   h += `<div class="panel"><div class="ph"><h3>Spices</h3></div><div class="dd" style="font-size:13px;color:var(--muted);line-height:1.5">Salt, pepper, garlic powder, paprika, taco seasoning (or chili powder + cumin), Italian seasoning. Optional: lemon, hot sauce, mustard, ketchup.</div></div>
-    <div class="panel"><div class="ph"><h3>Estimated total</h3><span class="r">this week's list</span></div><div style="font-size:28px;font-weight:800">≈ $${Math.round(Object.keys(totals).reduce((a, k) => a + (PRICE[k] ? PRICE[k](totals[k]) : 0), 0))}</div>
-      <div class="dd" style="font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.45">Typical NJ supermarket prices; actual cost varies by store and sales. Oil, soy sauce and spices not included.</div></div>
+    <div class="panel"><div class="ph"><h3>Estimated total</h3><span class="r">this week's list</span></div><div style="font-size:28px;font-weight:800">≈ $${Math.round(Object.keys(totals).reduce((a, k) => a + (PRICE[k] ? PRICE[k](totals[k]) : 0), 0))}</div></div>
     <button class="btn" id="showList" style="width:100%;padding:12px;font-size:15px;font-weight:800;border-radius:999px;margin-bottom:12px">List</button>
     <div class="foot">Meat and seafood amounts are raw weights to buy (cooked weights are on each day’s recipe). Rounded up to normal package sizes.</div>`;
   M.innerHTML = h;
@@ -491,8 +490,7 @@ function renderShop() {
     const ov = document.createElement('div'); ov.className = 'ov';
     ov.innerHTML = `<div class="ovh"><b>Groceries \u00b7 ${short(days[0])}\u2013${short(days[days.length - 1])}</b><button aria-label="Close">\u2715</button></div>` +
       SECTIONS.map(sec => { const ks = Object.keys(totals).filter(k => SHOP[k] && SHOP[k][0] === sec); if (!ks.length) return '';
-        return `<div class="ovs">${sec}</div>` + ks.map(k => `<div class="ovr"><span>${SHORT[k] || SHOP[k][1]}</span><span>${SHOP[k][2](totals[k]).replace(' (check you have it)', '')}</span></div>`).join(''); }).join('') +
-      `<div class="ovt"><span>Est. total</span><span>\u2248 $${total}</span></div>`;
+        return `<div class="ovs">${sec}</div>` + ks.map(k => `<div class="ovr"><span>${SHORT[k] || SHOP[k][1]}</span><span>${SHOP[k][2](totals[k]).replace(' (check you have it)', '')}</span></div>`).join(''); }).join('');
     ov.querySelector('button').onclick = () => ov.remove(); ov.onclick = e => { if (e.target === ov) ov.remove(); };
     document.body.appendChild(ov); };
   M.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const w = (S.shop[SHOPWK] = S.shop[SHOPWK] || {}); w[b.dataset.g] = !w[b.dataset.g]; save(); render(); });
