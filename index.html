@@ -14,7 +14,7 @@ html{background:#000}
 html,body{color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 body{--gl:210,170,0;background:linear-gradient(to bottom,rgba(var(--gl),.36) 0,rgba(var(--gl),.26) 50px,rgba(var(--gl),.14) 100px,rgba(var(--gl),.05) 125px,rgba(0,0,0,0) 142px) no-repeat,#000;background-size:100% 142px,auto;min-height:100vh;padding-bottom:40px}
 body[data-glow=up]{--gl:0,160,25}body[data-glow=down]{--gl:220,50,0}
-header{max-width:900px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px 4px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{max-width:900px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px 4px;display:flex;align-items:center;justify-content:flex-end;gap:10px}
 .logo{font-weight:800;font-size:22px;letter-spacing:-.5px}.logo b{color:var(--gold)}
 .hdr-r{text-align:right;font-size:12px;color:var(--muted);line-height:1.4}.hdr-r b{color:var(--text);font-size:15px}
 nav{display:flex;gap:8px;max-width:900px;margin:10px auto 0;padding:0 12px 6px}
@@ -101,8 +101,7 @@ table.log td{text-align:right;padding:7px 4px;border-top:1px solid var(--line);f
 </head>
 <body data-glow="gold">
 <header>
-  <div class="logo">Goal<b>Board</b></div>
-  <div class="hdr-r"><b id="cd"></b><br><span>150 lb by Feb 28</span></div>
+  <div class="hdr-r"><b id="cd"></b><br><span id="cd2"></span></div>
 </header>
 <nav><button data-t="today" class="on">Today</button><button data-t="prog">Progress</button><button data-t="shop">Groceries</button></nav>
 <main id="m"></main>
@@ -285,11 +284,11 @@ function meals(s) {   // one suggested dinner, scaled to stay under the day's ca
 }
 function workouts(s) {
   const a = plan(s), lw = latest(s), lb = lw ? lw[1] : PLAN_W[s], T = [];
-  if (a.out) { T.push({id: 'am', when: 'Workout', t: `Outdoor walk \u2014 ${a.mins} min`, d: `No gym today. Brisk walk outside at ~${a.mph} mph \u2248 ${(a.mph * a.mins / 60).toFixed(1)} mi; hills are a bonus. About ${Math.round(perMin(lb, a.mph, a.grade) * a.mins)} kcal.`});
+  if (a.out) { T.push({id: 'am', when: 'Cardio', t: `Outdoor walk \u2014 ${a.mins} min`, d: `No gym today. Brisk walk outside at ~${a.mph} mph \u2248 ${(a.mph * a.mins / 60).toFixed(1)} mi; hills are a bonus. About ${Math.round(perMin(lb, a.mph, a.grade) * a.mins)} kcal.`});
     T.push({id: 'curls', when: 'If you can', t: 'Burnout curls: 35 \u2192 5 lb', d: 'Only if dumbbells are around; otherwise skip today.'}); return T; }
   const m = a.mins, extra = m - BASE, gUp = Math.round((a.grade - CFG.session.grade) * 1000) / 10;
-  T.push({id: 'am', when: 'Workout', t: `Incline walk \u2014 ${m} min`, d: `${a.mph.toFixed(1)} mph \u00b7 ${+(a.grade * 100).toFixed(1)}% incline`});
-  T.push({id: 'curls', when: 'After walk', t: 'Burnout curls: 35 \u2192 5 lb', d: ''});
+  T.push({id: 'am', when: 'Cardio', t: `Incline walk \u2014 ${m} min`, d: `${a.mph.toFixed(1)} mph \u00b7 ${+(a.grade * 100).toFixed(1)}% incline`});
+  T.push({id: 'curls', when: 'Weights', t: 'Burnout curls: 35 \u2192 5 lb', d: ''});
   return T;
 }
 const checkIds = s => ['weigh', ...workouts(s).map(t => t.id)];
@@ -299,7 +298,9 @@ const dayPct = s => { const ids = checkIds(s), c = S.checks[s] || {}; return ids
 let TAB = 'today', SEL = clampDay(TODAY), RNG = 'ALL';
 const M = document.getElementById('m');
 function header() { const left = Math.max(0, Math.round((toT(CFG.end) - toT(TODAY < CFG.start ? add(CFG.start, -1) : TODAY)) / DAY));
-  document.getElementById('cd').textContent = `${left} days left`; }
+  document.getElementById('cd').textContent = `${left} days left`;
+  const lw = latest(TODAY), togo = Math.max(0, (lw ? lw[1] : CFG.w0) - CFG.wGoal);
+  document.getElementById('cd2').textContent = `${togo.toFixed(1)} lbs to go`; }
 const tk = (id, on) => `<button class="tk ${on ? 'on' : ''}" data-tk="${id}" aria-label="Done">${on ? '✓' : ''}</button>`;
 function renderToday() {
   const s = SEL, c = S.checks[s] || {}, rest = isRest(s);
@@ -310,11 +311,11 @@ function renderToday() {
     <div class="chips"><button class="chip ${rest ? 'warn' : 'on'}" id="gym">${rest ? 'Outdoor walk' : 'Gym (treadmill)'} \u21c4</button>${s !== clampDay(TODAY) ? '<button class="chip" id="jt">Jump to today</button>' : ''}</div>`;
   // weigh-in
   const pw = PLAN_W[s], w = S.weight[s], diff = w ? w - pw : null;
-  h += `<div class="panel"><div class="ph"><h3>Morning weigh-in</h3><span class="r">after the bathroom, before water</span></div>
+  h += `<div class="panel"><div class="ph"><h3>Morning weigh-in</h3></div>
     <div class="wbox"><input id="wt" inputmode="decimal" placeholder="${(latest(add(s, -1)) || [0, pw])[1].toFixed(1)}" value="${w ?? ''}"><span class="u">lb</span>
     <div class="cmp">Plan today <b>${pw.toFixed(1)}</b>${diff == null ? '' : `<br><span class="${diff <= 0.2 ? 'up' : 'down'}" style="font-weight:700">${diff <= 0 ? Math.abs(diff).toFixed(1) + ' lb ahead' : diff.toFixed(1) + ' lb behind'}</span>`}</div></div></div>`;
   // workouts
-  h += `<div class="panel"><div class="ph"><h3>Workouts</h3><span class="r">tap ○ when done</span></div>`;
+  h += `<div class="panel"><div class="ph"><h3>Workouts</h3></div>`;
   for (const t of workouts(s)) h += `<div class="task ${c[t.id] ? 'done' : ''}"><div class="tm">${t.when}</div><div class="bd"><div class="tt">${t.t}</div>${t.d ? `<div class="dd">${t.d}</div>` : ''}</div>${tk(t.id, c[t.id])}</div>`;
   h += `</div>`;
   // food: just the suggested meal, ingredients and how to cook
@@ -346,10 +347,10 @@ function renderProg() {
   h += `<div class="kpis">
     <div class="kpi wide"><div class="k">Progress to 150 lb · ${Math.round(pct * 100)}%</div><div class="v">${lost.toFixed(1)} of ${CFG.w0 - CFG.wGoal} lb lost</div>
       <div class="meter"><i style="width:${(pct * 100).toFixed(1)}%;background:${dir === 'down' ? 'var(--red)' : 'var(--green)'}"></i><u style="left:calc(${(Math.max(0, Math.min(1, (CFG.w0 - planNow) / (CFG.w0 - CFG.wGoal))) * 100).toFixed(1)}% - 1px)"></u></div>
-      <div class="s">White mark = where the plan has you today.</div></div>
+      </div>
     <div class="kpi"><div class="k">Projected Feb 28</div><div class="v ${proj <= CFG.wGoal + 0.05 ? 'up' : 'down'}">${proj.toFixed(1)} lb</div></div>
-    <div class="kpi"><div class="k">Pace needed</div><div class="v">${needWk.toFixed(1)} lb/wk</div><div class="s">${(now - CFG.wGoal).toFixed(1)} lb to go in ${daysLeft} days.</div></div>
-    <div class="kpi"><div class="k">Gym workout now</div><div class="v ${required().grade > CFG.session.grade || required().mins > BASE ? 'down' : 'up'}">${required().mins} min @ ${+(required().grade * 100).toFixed(1)}%</div><div class="s">${required().grade > CFG.session.grade || required().mins > BASE ? `Raised from the base ${BASE} min @ ${Math.round(CFG.session.grade * 100)}% for your ${DAYS.filter(d => d >= FROM() && !isRest(d)).length} remaining gym days.` : `On the base plan: ${BASE} min @ ${Math.round(CFG.session.grade * 100)}%, ${CFG.session.mph} mph.`}</div></div>
+    <div class="kpi"><div class="k">Pace needed</div><div class="v">${needWk.toFixed(1)} lb/wk</div></div>
+    <div class="kpi"><div class="k">Gym workout now</div><div class="v ${required().grade > CFG.session.grade || required().mins > BASE ? 'down' : 'up'}">${required().mins} min @ ${+(required().grade * 100).toFixed(1)}%</div></div>
     <div class="kpi"><div class="k">Days completed</div><div class="v">${Math.round(done * 100)}%</div></div></div>`;
   const wi = weighIns().slice(-10).reverse();
   if (wi.length) h += `<div class="panel"><div class="ph"><h3>Recent weigh-ins</h3></div><table class="log"><tr><th>Date</th><th>Weight</th><th>Plan</th><th>vs plan</th></tr>${wi.map(d => { const df = S.weight[d] - PLAN_W[d];
@@ -357,7 +358,7 @@ function renderProg() {
   h += `<div class="panel"><div class="ph"><h3>Settings</h3></div>
     <div class="set"><div>Backup<div class="m">Your data lives in this browser only. Copy it to move devices.</div></div><div style="display:flex;gap:6px"><button class="btn" id="exp">Copy</button><button class="btn" id="imp">Paste</button></div></div>
     <div class="set"><div>Reset everything</div><button class="btn red" id="rst">Reset</button></div></div>
-    <div class="foot">Plan math: Mifflin–St Jeor BMR (5’4”, 31, male) × 1.2, plus ACSM walking burn for each session, 3,500 kcal per lb, recalculated daily as weight drops. Estimates are typically within ~10%; your weigh-ins steer the plan.</div>`;
+    `;
   M.innerHTML = h;
   draw();
   M.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { RNG = b.dataset.r; render(); });
@@ -480,9 +481,9 @@ function renderShop() {
       return `<div class="task ${on ? 'done' : ''}" style="align-items:center"><div class="bd"><div class="tt" style="font-size:14.5px">${SHOP[k][1]}</div></div><div class="du" style="font-size:13px;color:var(--gold);padding:0">${SHOP[k][2](totals[k])}</div><button class="tk ${on ? 'on' : ''}" data-g="${k}" aria-label="Got it">${on ? '✓' : ''}</button></div>`; }).join('')}</div>`;
   }
   h += `<div class="panel"><div class="ph"><h3>Spices</h3></div><div class="dd" style="font-size:13px;color:var(--muted);line-height:1.5">Salt, pepper, garlic powder, paprika, taco seasoning (or chili powder + cumin), Italian seasoning. Optional: lemon, hot sauce, mustard, ketchup.</div></div>
-    <div class="panel"><div class="ph"><h3>Estimated total</h3><span class="r">this week's list</span></div><div style="font-size:28px;font-weight:800">≈ $${Math.round(Object.keys(totals).reduce((a, k) => a + (PRICE[k] ? PRICE[k](totals[k]) : 0), 0))}</div></div>
+    <div class="panel"><div class="ph"><h3>Estimated total</h3></div><div style="font-size:28px;font-weight:800">≈ $${Math.round(Object.keys(totals).reduce((a, k) => a + (PRICE[k] ? PRICE[k](totals[k]) : 0), 0))}</div></div>
     <button class="btn" id="showList" style="width:100%;padding:12px;font-size:15px;font-weight:800;border-radius:999px;margin-bottom:12px">List</button>
-    <div class="foot">Meat and seafood amounts are raw weights to buy (cooked weights are on each day’s recipe). Rounded up to normal package sizes.</div>`;
+    `;
   M.innerHTML = h;
   M.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const n = add(SHOPWK, +b.dataset.sw); if (n >= first && n <= last) { SHOPWK = n; render(); } });
   const total = Math.round(Object.keys(totals).reduce((a, k) => a + (PRICE[k] ? PRICE[k](totals[k]) : 0), 0));
