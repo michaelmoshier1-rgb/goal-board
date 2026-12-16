@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Goal Board</title>
+<style>
+:root{--bg:#000;--card:#121214;--card2:#1a1a1d;--line:#26262a;--text:#f2f2f4;--muted:#8a8a8e;
+  --gold:#ffd60a;--aqua:#40e0d0;--green:#00c805;--red:#ff5000;--blue:#6ea8fe}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#000}
+html,body{color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{--gl:210,170,0;background:linear-gradient(to bottom,rgba(var(--gl),.36) 0,rgba(var(--gl),.26) 50px,rgba(var(--gl),.14) 100px,rgba(var(--gl),.05) 125px,rgba(0,0,0,0) 142px) no-repeat,#000;background-size:100% 142px,auto;min-height:100vh;padding-bottom:40px}
+body[data-glow=up]{--gl:0,160,25}body[data-glow=down]{--gl:220,50,0}
+header{max-width:900px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px 4px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.logo{font-weight:800;font-size:22px;letter-spacing:-.5px}.logo b{color:var(--gold)}
+.hdr-r{text-align:right;font-size:12px;color:var(--muted);line-height:1.4}.hdr-r b{color:var(--text);font-size:15px}
+nav{display:flex;gap:8px;max-width:900px;margin:10px auto 0;padding:0 12px 6px}
+nav button{flex:1 1 0;background:var(--card);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:8px 6px;font:600 13px inherit;font-family:inherit;cursor:pointer}
+nav button.on{background:#f2f2f4;color:#000;border-color:#f2f2f4;font-weight:800}
+main{max-width:900px;margin:0 auto;padding:6px 12px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.ph{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.ph h3{font-size:13px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--muted)}
+.ph .r{font-size:12px;color:var(--muted)}
+.daynav{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.daynav button.arr{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);font:700 18px inherit;cursor:pointer;flex:0 0 auto}
+.daynav .dt{flex:1;text-align:center}.daynav .dt .d1{font-size:19px;font-weight:800}.daynav .dt .d2{font-size:12px;color:var(--muted);margin-top:2px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:-4px 0 12px}
+.chip{background:var(--card);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:600 12.5px inherit;font-family:inherit;cursor:pointer}
+.chip.on{background:rgba(255,214,10,.12);color:var(--gold);border-color:rgba(255,214,10,.6)}
+.chip.warn{background:rgba(110,168,254,.12);color:var(--blue);border-color:rgba(110,168,254,.5)}
+.chip.static{cursor:default}
+.task{display:flex;gap:10px;align-items:flex-start;padding:10px 4px;border-bottom:1px solid var(--line)}
+.task:last-child{border-bottom:0}
+.task .tm{flex:0 0 52px;font-size:13px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums;padding-top:2px}
+.task .bd{flex:1;min-width:0}.task .tt{font-size:14.5px;font-weight:650}.task .dd{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.4}
+.task .du{font-size:11px;color:var(--muted);font-weight:700;white-space:nowrap;padding-top:3px}
+.task.done .tt{color:var(--muted);text-decoration:line-through}
+button.tk{flex:0 0 auto;width:28px;height:28px;border-radius:50%;border:2px solid var(--muted);background:transparent;color:#000;font:800 15px/1 inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button.tk.on{border-color:var(--green);background:var(--green)}
+.inp{display:flex;align-items:center;gap:6px;margin-top:7px}
+.inp input{width:100px;background:var(--card2);border:1px solid var(--line);border-radius:8px;color:var(--gold);font:700 15px inherit;font-family:inherit;padding:6px 9px;text-align:right;font-variant-numeric:tabular-nums}
+.inp span{font-size:12px;color:var(--muted)}
+.meal .nm{font-size:17px;font-weight:800}.meal .mac{display:flex;gap:8px;margin:8px 0 10px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);background:var(--card2);border-radius:8px;padding:4px 9px;font-size:12px;color:var(--muted)}.pill b{color:var(--text)}
+ul.ing{list-style:none}ul.ing li{font-size:13.5px;padding:5px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}
+ul.ing li:last-child{border-bottom:0}ul.ing .q{flex:0 0 46px;color:var(--gold);font-weight:700;text-align:right}
+.bal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.bal div{background:var(--card2);border-radius:10px;padding:8px 10px}.bal .k{font-size:11px;color:var(--muted);font-weight:700}.bal .v{font-size:17px;font-weight:800;margin-top:2px}
+.note{font-size:13px;line-height:1.45;color:var(--text)}.note .m{color:var(--muted)}
+.ms{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:13.5px}
+.ms:last-child{border-bottom:0}.ms .w{margin-left:auto;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.ms.cur{background:rgba(255,214,10,.07);border-radius:8px;padding-left:8px}
+.ms.done span.l{color:var(--muted);text-decoration:line-through}
+details.all summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;font-weight:700;font-size:14px}
+details.all summary::-webkit-details-marker{display:none}
+.dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin-top:12px}
+.dl button{background:var(--card2);border:1px solid var(--line);border-radius:9px;color:var(--text);padding:6px 4px;font:600 12px inherit;font-family:inherit;cursor:pointer;text-align:center}
+.dl button .p{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.dl button.full{border-color:rgba(0,200,5,.6)}.dl button.full .p{color:var(--green)}
+.dl button.sel{background:#f2f2f4;color:#000}.dl button.sel .p{color:#333}
+.dl button.ng{box-shadow:inset 0 -3px 0 var(--blue)}
+.hero{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;margin:4px 0 12px}
+.hero.up{border-color:rgba(0,200,5,.45)}.hero.down{border-color:rgba(255,80,0,.45)}
+.hero .lbl{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.4px;text-transform:uppercase}
+#hv{font-size:38px;font-weight:700;letter-spacing:-.8px;line-height:1.1}
+.chg{font-size:14.5px;font-weight:700;margin:4px 0 10px}.chg span{color:var(--muted);font-weight:500;margin-left:4px}
+.up{color:var(--green)}.down{color:var(--red)}.flat{color:var(--muted)}
+#c1{margin:0 -4px;touch-action:pan-y}svg{display:block;width:100%;overflow:visible}svg text{fill:var(--muted);font-size:10.5px}
+.rng{display:flex;justify-content:space-between;margin-top:10px;padding:0 2px}
+.rng button{background:none;border:0;color:var(--muted);font:700 14px inherit;font-family:inherit;padding:6px 12px;border-radius:8px;cursor:pointer}
+.rng button.on{color:#000;background:#f2f2f4}
+.mtabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.meter{height:10px;background:var(--card2);border-radius:5px;overflow:hidden;position:relative;margin-top:8px}
+.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--green)}
+.meter u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#f2f2f4;opacity:.8}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kpi .k{color:var(--muted);font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;display:flex;justify-content:space-between}
+.kpi .v{font-size:22px;font-weight:750;margin-top:3px}.kpi .s{color:var(--muted);font-size:12px;margin-top:6px;line-height:1.45}
+.set{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.set:last-child{border-bottom:0}.set .m{color:var(--muted);font-size:12px;margin-top:2px}
+.seg{display:flex;background:var(--card2);border-radius:9px;padding:2px}.seg button{background:none;border:0;color:var(--muted);font:700 12px inherit;font-family:inherit;padding:6px 10px;border-radius:7px;cursor:pointer}
+.seg button.on{background:#f2f2f4;color:#000}
+.btn{background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:7px 12px;font:600 12.5px inherit;font-family:inherit;cursor:pointer}
+.btn.red{color:var(--red)}
+textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:9px;color:var(--text);font:13px/1.4 inherit;font-family:inherit;padding:8px 10px;min-height:56px;resize:vertical}
+.foot{font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:4px}
+</style>
+</head>
+<body data-glow="gold">
+<header>
+  <div class="logo">Goal<b>Board</b></div>
+  <div class="hdr-r"><b id="cd"></b><br><span id="cd2"></span></div>
+</header>
+<nav><button data-t="today" class="on">Today</button><button data-t="prog">Progress</button></nav>
+<main id="m"></main>
+<script>
+/* =========================================================================
+   GOAL BOARD - Dec 17, 2026 -> Feb 28, 2027
+   Goals: 172 -> 150 lb | card $3,000 (+$400 gifts) paid off | $1,000 cash | $5,000 invested | M6 deal #1 closed
+   Everything below is planned so that doing every task, every day, lands all goals on Feb 28.
+   Your entries (check-offs, weigh-ins, paychecks, milestones) are saved in this browser (localStorage).
+   ========================================================================= */
+const CFG = {
+  start: '2026-12-17', end: '2027-02-28',
+  w0: 172, wGoal: 150, heightCm: 162.56, age: 31,          // 5'4", male, 31
+  cash0: 70, card0: 3000, gifts: 400, giftsDate: '2026-12-17',
+  cashGoal: 1000, investGoal: 5000, aprDefault: 24,
+  payMin: 400, payMax: 1200,
+  noGym: ['2027-02-18', '2027-02-19'],                      // travel, no gym
+  holidays: {'2026-12-24': 'Christmas Eve', '2026-12-25': 'Christmas Day', '2026-12-31': "New Year's Eve", '2027-01-01': "New Year's Day"},
+  holidayMeal: {'2026-12-24': 1800, '2026-12-25': 1800, '2026-12-31': 1800},
+  maxCatchUp: 30                                            // extra walk minutes per day, at most
+};
+
+/* ---------- food: kcal and protein per unit (USDA-style values) ---------- */
+const FOOD = {
+  chicken: ['oz cooked chicken breast', 47, 8.8], sirloin: ['oz cooked top sirloin', 53, 8.7],
+  turkey: ['oz cooked 93% lean ground turkey', 50, 6.6], salmon: ['oz cooked salmon', 58, 6.3],
+  beef: ['oz cooked 93% lean ground beef', 55, 7.5], shrimp: ['oz cooked shrimp', 28, 6.7],
+  rice: ['cup cooked jasmine rice', 205, 4.3], russet: ['medium baked potato', 164, 4.6],
+  sweet: ['large baked sweet potato', 160, 3.6], broccoli: ['cups steamed broccoli', 55, 3.7],
+  greenbeans: ['cups green beans', 35, 2.0], stirveg: ['cups stir-fry vegetables', 50, 2.0],
+  lettuce: ['cups lettuce / greens', 8, 0.6], beans: ['cup black beans', 227, 15.2],
+  salsa: ['cup salsa', 80, 3.0], cheddar: ['oz cheddar', 115, 7.0], avocado: ['avocado', 240, 3.0],
+  oil: ['tbsp olive oil', 120, 0], sourcream: ['tbsp light sour cream', 30, 0.5],
+  yogurt: ['cup 0% Greek yogurt', 130, 23], berries: ['cup berries', 70, 1], honey: ['tbsp honey', 64, 0],
+  cottage: ['cup 1% cottage cheese', 163, 28], pasta: ['cup cooked whole-wheat pasta', 175, 7.5],
+  marinara: ['cup marinara', 140, 4], parm: ['tbsp grated parmesan', 21, 1.9], dressing: ['tbsp light vinaigrette', 35, 0],
+  soy: ['tbsp soy sauce', 10, 1.3], egg: ['large eggs', 72, 6.3], bun: ['whole-wheat bun', 140, 6],
+  pb: ['tbsp peanut butter', 95, 3.5], banana: ['medium banana', 105, 1.3]
+};
+// one meal a day (dinner), ~1,500 kcal / 125-150 g protein; index = weekday (0 = Sun)
+const MENU = [
+  ['Shrimp stir-fry', [['shrimp', 14], ['stirveg', 3], ['rice', 1.75], ['oil', 1], ['soy', 2], ['egg', 2], ['yogurt', 1], ['banana', 1], ['pb', 1]]],
+  ['Chicken rice bowl', [['chicken', 12], ['rice', 2], ['broccoli', 2], ['oil', 1], ['yogurt', 1], ['berries', 1], ['pb', 1]]],
+  ['Steak and potatoes', [['sirloin', 12], ['russet', 2], ['sourcream', 3], ['greenbeans', 2], ['oil', 1], ['yogurt', 1], ['berries', 1], ['honey', 1]]],
+  ['Turkey taco bowl', [['turkey', 12], ['rice', 1], ['beans', .5], ['salsa', .5], ['cheddar', 1.5], ['lettuce', 2], ['avocado', .5], ['yogurt', 1], ['berries', 1], ['honey', .5]]],
+  ['Salmon and sweet potato', [['salmon', 10], ['sweet', 1], ['rice', 1], ['broccoli', 2], ['cottage', 1.5], ['berries', 1], ['honey', 1], ['pb', 1]]],
+  ['Meat-sauce pasta', [['beef', 12], ['pasta', 2], ['marinara', .75], ['parm', 4], ['lettuce', 2], ['dressing', 1], ['yogurt', 1], ['berries', 1], ['honey', 1]]],
+  ['Burger plate', [['beef', 12], ['bun', 1], ['russet', 1], ['oil', 1], ['cheddar', 1], ['lettuce', 2], ['dressing', 1], ['yogurt', 1], ['berries', 1], ['honey', .75]]]
+];
+const mealTotals = items => items.reduce((a, [k, q]) => [a[0] + FOOD[k][1] * q, a[1] + FOOD[k][2] * q], [0, 0]);
+
+/* ---------- M6 deal #1: milestones to a Feb 26 close (weight = % of the deal goal) ---------- */
+const MS = [
+  {id: 'oa', due: '2026-12-31', w: 5, t: 'Operating agreement signed (lawyer reviewed)', task: 'Push the operating agreement through the lawyer and get signatures; confirm Dad’s promissory note draft with Brian.'},
+  {id: 'fund', due: '2027-01-02', w: 10, t: 'Deal #1 funding approved (note + budget)', task: 'Lock deal #1 budget (price + rehab + reserves) and get the promissory note signed.'},
+  {id: 'contacts', due: '2027-01-09', w: 10, t: '15 local contacts: agents, wholesalers, lenders, PMs', task: 'Reach 3 new contacts today in Indianapolis / Kansas City / Raleigh (agents, wholesalers, local banks, property managers). Log them in Notion.'},
+  {id: 'uw', due: '2027-01-16', w: 15, t: '30 listings underwritten in the m6-group hub', task: 'Underwrite 5 buy-box listings today in the hub’s Properties tab; flag anything rated Buy.'},
+  {id: 'tour', due: '2027-01-21', w: 10, t: 'Top 5 toured (in person or video) + rehab estimates', task: 'Book or run walkthroughs on the top-rated deals; get rough rehab numbers from a local contractor or agent.'},
+  {id: 'offers', due: '2027-01-23', w: 10, t: '3+ offers submitted', task: 'Write and submit offers on the best 3 (inspection + financing contingencies in place).'},
+  {id: 'contract', due: '2027-01-28', w: 15, t: 'Under contract', task: 'Negotiate counters; keep 2 backup deals warm until one is signed.'},
+  {id: 'inspect', due: '2027-02-06', w: 10, t: 'Inspection + contractor bids, go / no-go', task: 'Run inspection, collect 2 contractor bids, re-run underwriting with real numbers, family go/no-go.'},
+  {id: 'title', due: '2027-02-20', w: 5, t: 'Title, insurance and funds cleared', task: 'Chase title, insurance binder, entity docs for closing and wire instructions (verify by phone).'},
+  {id: 'close', due: '2027-02-26', w: 10, t: 'Closed on deal #1', task: 'Final walkthrough, sign, fund. Then line up the rehab start.'}
+];
+
+/* ---------- dates ---------- */
+const DAY = 864e5;
+const toT = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
+const toS = t => new Date(t).toISOString().slice(0, 10);
+const add = (s, n) => toS(toT(s) + n * DAY);
+const dow = s => new Date(toT(s)).getUTCDay();
+const DAYS = []; for (let s = CFG.start; s <= CFG.end; s = add(s, 1)) DAYS.push(s);
+const PAYDAYS = DAYS.filter(s => dow(s) === 1);
+const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const TODAY = localToday();
+const clampDay = s => s < CFG.start ? CFG.start : s > CFG.end ? CFG.end : s;
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const nice = s => `${WD[dow(s)]}, ${MO[+s.slice(5, 7) - 1]} ${+s.slice(8, 10)}`;
+const short = s => `${MO[+s.slice(5, 7) - 1]} ${+s.slice(8, 10)}`;
+
+/* ---------- saved state ---------- */
+const KEY = 'goalboard.v1';
+let S = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
+S = Object.assign({checks: {}, weight: {}, pay: {}, spend: {}, gym: {}, ms: {}, notes: {}, basis: 'plan', apr: CFG.aprDefault}, S);
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+/* ---------- body math ---------- */
+const bmr = lb => 10 * lb / 2.20462 + 6.25 * CFG.heightCm - 5 * CFG.age + 5;           // Mifflin-St Jeor, male
+const baseTDEE = lb => 1.2 * bmr(lb);                                                   // everyday life, before the walk
+const walkPerMin = (lb, mph, grade) => { const v = mph * 26.8224;                       // ACSM walking equation, net kcal/min
+  return (0.1 * v + 1.8 * v * grade) * (lb / 2.20462) / 1000 * 5; };
+const isNoGym = s => S.gym[s] != null ? S.gym[s] === 'no' : CFG.noGym.includes(s);
+function walkPlan(s) {   // the planned walk before any catch-up
+  if (isNoGym(s)) return {mins: 80, mph: 3.2, grade: 0, out: true};
+  if (s <= '2026-12-23') return {mins: 50, mph: 3.0, grade: .10};
+  if (s <= '2026-12-30') return {mins: 65, mph: 3.0, grade: .12};
+  if (s <= '2027-01-03') return {mins: 75, mph: 3.0, grade: .12};
+  return {mins: 80, mph: 3.0, grade: .12};
+}
+function meal(s) {
+  if (CFG.holidayMeal[s]) return {name: CFG.holidays[s] + ' dinner', kcal: CFG.holidayMeal[s], prot: 140, holiday: true,
+    tips: ['Up to ~1,800 kcal: fill half the plate with meat/fish first', 'One plate, no seconds; one small dessert', 'No liquid calories before dinner (water, black coffee, diet soda)']};
+  if (isNoGym(s)) return {name: 'Travel dinner (restaurant)', kcal: 1500, prot: 140, travel: true,
+    tips: ['10–12 oz grilled chicken, steak or fish', 'Baked potato or 1 cup rice, double vegetables', 'Skip fried appetizers, bread basket and dessert']};
+  const [name, items] = MENU[dow(s)], [k, p] = mealTotals(items);
+  return {name, items, kcal: k, prot: p};
+}
+// planned weight each morning, assuming every walk and meal is done as planned
+function simWeight(fromDay, fromLb, extraOn) {
+  const out = {}; let w = fromLb;
+  for (const s of DAYS) { if (s < fromDay) continue; out[s] = w;
+    const wp = walkPlan(s), mins = wp.mins + (extraOn ? extraOn(s, w) : 0);
+    w -= (baseTDEE(w) + walkPerMin(w, wp.mph, wp.grade) * mins - meal(s).kcal) / 3500; }
+  out[add(CFG.end, 1)] = w; return out;
+}
+const PLAN_W = simWeight(CFG.start, CFG.w0);
+const latestWeight = upto => { let best = null; for (const s of Object.keys(S.weight).sort()) if (s <= upto && S.weight[s] > 0) best = [s, +S.weight[s]]; return best; };
+// catch-up minutes: if your last weigh-in is above plan, spread the gap over the days left (capped)
+function catchUp(s) {
+  const lw = latestWeight(s); if (!lw) return 0;
+  const gap = lw[1] - PLAN_W[lw[0]]; if (gap <= 0.5) return 0;
+  const left = DAYS.filter(d => d >= s).length, wp = walkPlan(s);
+  const per = walkPerMin(lw[1], wp.mph, wp.grade);
+  return Math.min(CFG.maxCatchUp, Math.ceil(gap * 3500 / left / per / 5) * 5);
+}
+
+/* ---------- money math ---------- */
+// one pass of the plan: card first, then the $1,000 cash cushion, then investing. Card interest accrues daily.
+function money(paysFn, spendFn, until) {
+  let card = CFG.card0, cash = CFG.cash0, inv = 0, interest = 0; const daily = {}, alloc = {};
+  const r = (S.apr || 0) / 100 / 365;
+  for (const s of DAYS) {
+    if (until && s > until) break;
+    if (s === CFG.giftsDate) card += CFG.gifts;
+    const sp = spendFn(s) || 0; if (sp) { cash -= sp; if (cash < 0) { card -= cash; cash = 0; } }
+    const p = dow(s) === 1 ? (paysFn(s) || 0) : 0;
+    if (p > 0) { let left = p; const a = {pay: p, card: 0, cash: 0, inv: 0};
+      a.card = Math.min(left, Math.ceil(card * 100) / 100); card -= a.card; left -= a.card;
+      a.cash = Math.min(left, Math.max(0, CFG.cashGoal - cash)); cash += a.cash; left -= a.cash;
+      a.inv = left; inv += left; alloc[s] = a; }
+    const i = card * r; card += i; interest += i;
+    daily[s] = {card, cash, inv, interest};
+  }
+  return {daily, alloc, card, cash, inv, interest};
+}
+const moneyPct = m => { const peak = CFG.card0 + CFG.gifts;
+  return Math.max(0, Math.min(1, (Math.max(0, peak - m.card) + Math.min(m.cash, CFG.cashGoal) - CFG.cash0 + Math.min(m.inv, CFG.investGoal)) / (peak + CFG.cashGoal - CFG.cash0 + CFG.investGoal))); };
+const hits = m => m.card < 0.01 && m.cash >= CFG.cashGoal - 0.01 && m.inv >= CFG.investGoal;
+// smallest flat paycheck on every remaining payday that hits all money goals, given actual paychecks so far
+function neededPay(fromDay) {
+  const known = s => s < fromDay ? (+S.pay[s] || 0) : null;
+  let lo = 0, hi = 5000;
+  for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2;
+    const m = money(s => known(s) != null ? known(s) : mid, s => +S.spend[s] || 0);
+    hits(m) ? hi = mid : lo = mid; }
+  return Math.ceil(hi);
+}
+const PLAN_PAY = neededPay(CFG.start);
+const PLAN_M = money(() => PLAN_PAY, () => 0);
+
+/* ---------- progress (0-1) on any day ---------- */
+const msPlanDone = (m, s) => s >= m.due;
+function dealPct(s) { return MS.reduce((a, m) => a + (msPlanDone(m, s) ? m.w : 0), 0) / 100; }
+// "Your" weight: last weigh-in, then (assume-done mode) follow the plan's daily drop from there; (my-entries mode) flat.
+function myWeight(s) {
+  const lw = latestWeight(s);
+  if (!lw) return S.basis === 'plan' ? PLAN_W[s] : CFG.w0;
+  if (S.basis !== 'plan') return lw[1];
+  return lw[1] - (PLAN_W[lw[0]] - PLAN_W[s]);
+}
+const wPct = lb => Math.max(0, Math.min(1, (CFG.w0 - lb) / (CFG.w0 - CFG.wGoal)));
+const MY_PAY = s => S.pay[s] != null && S.pay[s] !== '' ? +S.pay[s] : (S.basis === 'plan' ? PLAN_PAY : 0);
+function myDeal(s) {   // checked milestones count from the day you checked them; assume-done mode also counts past-due ones
+  return MS.reduce((a, m) => a + ((S.ms[m.id] && S.ms[m.id] <= s) || (S.basis === 'plan' && !S.ms[m.id] && m.due <= s) ? m.w : 0), 0) / 100;
+}
+function series(metric) {
+  const myM = money(MY_PAY, s => +S.spend[s] || 0);
+  return DAYS.map(s => {
+    const pl = {w: PLAN_W[s], m: moneyPct(PLAN_M.daily[s]), d: dealPct(s)};
+    const my = {w: myWeight(s), m: moneyPct(myM.daily[s]), d: myDeal(s)};
+    const f = o => metric === 'w' ? o.w : metric === 'm' ? o.m * 100 : metric === 'd' ? o.d * 100 : (wPct(o.w) + o.m + o.d) / 3 * 100;
+    return {s, plan: f(pl), mine: s <= TODAY ? f(my) : null};
+  });
+}
+
+/* ---------- the day's schedule ---------- */
+const hm = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+const fr = q => { const w = Math.floor(q), f = q - w, g = {0.25: '¼', 0.5: '½', 0.75: '¾'}[Math.round(f * 100) / 100] || '';
+  return (w ? w : '') + g || String(q); };
+const $ = n => (n < 0 ? '-' : '') + '$' + Math.abs(Math.round(n)).toLocaleString();
+const msCurrent = s => MS.find(m => !S.ms[m.id] && (m.due >= s)) || MS.find(m => !S.ms[m.id]);
+function tasks(s) {
+  const d = dow(s), hol = CFG.holidays[s], ng = isNoGym(s), wp = walkPlan(s), extra = catchUp(s), mins = wp.mins + extra;
+  const lb = myWeight(s), burn = walkPerMin(lb, wp.mph, wp.grade) * mins, mi = wp.mph * mins / 60;
+  const T = [];
+  T.push({id: 'weigh', at: 450, mins: 2, t: 'Weigh in', d: 'After the bathroom, before water. Same scale, same time.', input: 'weight'});
+  T.push({id: 'water', at: 455, mins: 5, t: 'Water + black coffee', d: '16–24 oz water. Fasting until dinner: black coffee, tea, diet soda OK.'});
+  T.push({id: 'walk', at: 480, mins, t: ng ? `Outdoor walk — ${mins} min` : `Incline walk — ${mins} min`,
+    d: (ng ? `Brisk pace (~${wp.mph} mph) ≈ ${mi.toFixed(1)} mi; take hills if there are any.` : `Treadmill ${wp.mph.toFixed(1)} mph at ${Math.round(wp.grade * 100)}% incline ≈ ${mi.toFixed(1)} mi.`)
+      + ` About ${Math.round(burn)} kcal.` + (extra ? ` Includes +${extra} min catch-up (last weigh-in is above plan).` : '') + (s <= '2026-12-23' ? ' Easing in this week to protect shins.' : '')});
+  const ca = 480 + mins;
+  T.push({id: 'curls', at: ca, mins: 10, t: ng ? 'Curls (no dumbbells)' : 'Curls + burnout set',
+    d: ng ? 'Backpack or band curls: 3 sets to failure.' : '3 × 12 controlled, then 1 burnout set with a lighter dumbbell to failure.'});
+  if (s === CFG.giftsDate) T.push({id: 'gifts', at: 600, mins: 120, t: `Christmas gifts — ${$(CFG.gifts)} cap`,
+    d: `Only ${$(CFG.cash0)} cash on hand, so this goes on the card and gets paid off from the Monday checks (already in the math). Stop at ${$(CFG.gifts)}.`});
+  const work = d >= 1 && d <= 5 && !hol && !ng;
+  if (work) { const m = msCurrent(s);
+    T.push({id: 'm6', at: s === CFG.giftsDate ? 720 : 600, mins: s === CFG.giftsDate ? 120 : 240, t: 'M6 deal block', d: m ? `${m.t} (due ${short(m.due)}). Today: ${m.task}` : 'Deal closed. Plan the rehab.'}); }
+  if (d === 6 && !hol && !ng) T.push({id: 'm6', at: 660, mins: 60, t: 'M6 pipeline review', d: 'Re-rank the hub’s Buy-rated deals, line up next week’s calls and tours.'});
+  if (d === 1) { const need = neededPay(s), a = payAlloc(s, need);
+    T.push({id: 'pay', at: work ? 840 : 720, mins: 20, t: 'Payday money moves', input: 'pay',
+      d: `Enter this week’s pay. Then move it: ${a}. Goal pace: ${$(need)} per check from here.`}); }
+  else T.push({id: 'nospend', at: work ? 840 : 720, mins: 5, t: 'No-spend check', d: 'Nothing bought outside the plan. If you spent anything, enter it here so the money math stays honest.', input: 'spend'});
+  if (work) T.push({id: 'job', at: 870, mins: 180, t: 'Work / job search block', d: 'Applications, follow-ups and networking (or paid work).'});
+  if (d === 0) T.push({id: 'review', at: 1020, mins: 20, t: 'Weekly review', d: 'Open Progress: compare your line to plan; note what slipped and fix next week.'});
+  const ml = meal(s);
+  T.push({id: 'dinner', at: 1110, mins: 45, t: `Dinner — ${ml.name}`, d: `Your one meal: ~${Math.round(ml.kcal).toLocaleString()} kcal, ${Math.round(ml.prot)} g protein. Details below.`});
+  T.push({id: 'log', at: 1290, mins: 5, t: 'Check off the day', d: 'Tick anything you did, enter numbers, done.'});
+  return T.sort((a, b) => a.at - b.at);
+}
+function payAlloc(s, need) {   // how this Monday's check splits, using actual balances so far
+  const amt = S.pay[s] != null && S.pay[s] !== '' ? +S.pay[s] : need;
+  const m = money(x => x === s ? amt : (x < s ? MY_PAY(x) : 0), x => +S.spend[x] || 0, s), a = m.alloc[s];
+  if (!a) return 'nothing to move';
+  const parts = []; if (a.card) parts.push(`${$(a.card)} to the card`); if (a.cash) parts.push(`${$(a.cash)} to savings`); if (a.inv) parts.push(`${$(a.inv)} to investing`);
+  return parts.join(', ') || 'nothing to move';
+}
+const dayPct = s => { const T = tasks(s), c = S.checks[s] || {}; return T.filter(t => c[t.id]).length / T.length; };
+
+/* ---------- views ---------- */
+let TAB = 'today', SEL = clampDay(TODAY), METRIC = 'o', RNG = 'ALL';
+const M = document.getElementById('m');
+function header() {
+  const left = Math.max(0, (toT(CFG.end) - toT(TODAY < CFG.start ? add(CFG.start, -1) : TODAY)) / DAY);
+  document.getElementById('cd').textContent = `${Math.round(left)} days left`;
+  document.getElementById('cd2').textContent = 'to Feb 28';
+}
+function renderToday() {
+  const s = SEL, T = tasks(s), c = S.checks[s] || {}, idx = DAYS.indexOf(s) + 1, ng = isNoGym(s);
+  const done = T.filter(t => c[t.id]).length;
+  let h = `<div class="daynav"><button class="arr" data-go="-1" aria-label="Previous day">‹</button>
+    <div class="dt"><div class="d1">${nice(s)}${s === TODAY ? ' · Today' : ''}</div><div class="d2">Day ${idx} of ${DAYS.length}${CFG.holidays[s] ? ' · ' + CFG.holidays[s] : ''}</div></div>
+    <button class="arr" data-go="1" aria-label="Next day">›</button></div>
+    <div class="chips"><button class="chip ${ng ? 'warn' : 'on'}" id="gym">${ng ? 'No gym (travel)' : 'Gym day'}</button>
+    <span class="chip static">${done}/${T.length} done</span>${s !== clampDay(TODAY) ? '<button class="chip" id="jt">Jump to today</button>' : ''}</div>`;
+  h += `<div class="panel"><div class="ph"><h3>Schedule</h3><span class="r">tap ○ when done</span></div>`;
+  for (const t of T) { const on = !!c[t.id];
+    let inp = '';
+    if (t.input === 'weight') inp = `<div class="inp"><input inputmode="decimal" data-in="weight" value="${S.weight[s] ?? ''}" placeholder="${myWeight(s).toFixed(1)}"><span>lb · plan ${PLAN_W[s].toFixed(1)}</span></div>`;
+    if (t.input === 'pay') inp = `<div class="inp"><input inputmode="decimal" data-in="pay" value="${S.pay[s] ?? ''}" placeholder="${PLAN_PAY}"><span>$ paid this week</span></div>`;
+    if (t.input === 'spend') inp = `<div class="inp"><input inputmode="decimal" data-in="spend" value="${S.spend[s] ?? ''}" placeholder="0"><span>$ spent outside plan</span></div>`;
+    h += `<div class="task ${on ? 'done' : ''}"><div class="tm">${hm(t.at)}</div><div class="bd"><div class="tt">${t.t}</div><div class="dd">${t.d}</div>${inp}</div>
+      <div class="du">${t.mins >= 60 ? Math.floor(t.mins / 60) + ' h' + (t.mins % 60 ? ' ' + t.mins % 60 + ' m' : '') : t.mins + ' min'}</div>
+      <button class="tk ${on ? 'on' : ''}" data-tk="${t.id}" aria-label="Done">${on ? '✓' : ''}</button></div>`; }
+  h += `</div>`;
+  const ml = meal(s);
+  h += `<div class="panel meal"><div class="ph"><h3>Diet</h3><span class="r">one meal · fast until dinner</span></div><div class="nm">${ml.name}</div>
+    <div class="mac"><span class="pill"><b>${Math.round(ml.kcal).toLocaleString()}</b> kcal</span><span class="pill"><b>${Math.round(ml.prot)}</b> g protein</span><span class="pill">0 liquid calories</span></div>`;
+  h += ml.items ? `<ul class="ing">${ml.items.map(([k, q]) => `<li><span class="q">${fr(q)}</span><span>${FOOD[k][0]}</span></li>`).join('')}</ul>`
+    : `<ul class="ing">${ml.tips.map(t => `<li><span class="q">•</span><span>${t}</span></li>`).join('')}</ul>`;
+  h += `<div class="foot">Weigh meat cooked. Swap any protein 1:1 by ounces (chicken, turkey, shrimp, lean beef, fish); keep the calories near ${Math.round(ml.kcal / 10) * 10}.</div></div>`;
+  const myM = money(MY_PAY, x => +S.spend[x] || 0, s).daily[s];
+  const nextPay = PAYDAYS.find(p => p >= s);
+  h += `<div class="panel"><div class="ph"><h3>Money</h3><span class="r">paid Mondays</span></div><div class="note">${dow(s) === 1 ? '<b>Payday.</b> ' + payAlloc(s, neededPay(s)) + '.'
+      : s === CFG.giftsDate ? `<b>Gifts today</b> on the card (${$(CFG.gifts)} cap).` : `No moves today. ${nextPay ? 'Next check ' + short(nextPay) + '.' : ''}`}
+      <span class="m">Order every Monday: card to $0 → savings to ${$(CFG.cashGoal)} → the rest to investing.</span></div>
+    <div class="bal"><div><div class="k">CARD OWED</div><div class="v down">${$(myM.card)}</div></div><div><div class="k">SAVINGS</div><div class="v">${$(myM.cash)}</div></div><div><div class="k">INVESTED</div><div class="v up">${$(myM.inv)}</div></div></div>
+    <div class="foot">Balances at end of ${short(s)}, from paychecks you’ve entered${S.basis === 'plan' ? ' (blank paydays count at plan pace)' : ' (blank paydays count as $0)'}. Card interest at ${S.apr}% APR is included.</div></div>`;
+  const cur = msCurrent(s);
+  h += `<div class="panel"><div class="ph"><h3>M6 deal #1</h3><span class="r">${Math.round(myDeal(TODAY) * 100)}% · close by Feb 26</span></div>`;
+  for (const m of MS) { const on = !!S.ms[m.id];
+    h += `<div class="ms ${on ? 'done' : ''} ${cur && cur.id === m.id ? 'cur' : ''}"><button class="tk ${on ? 'on' : ''}" data-ms="${m.id}" aria-label="Milestone done">${on ? '✓' : ''}</button>
+      <span class="l">${m.t}</span><span class="w">${on ? 'done ' + short(S.ms[m.id]) : 'by ' + short(m.due)} · ${m.w}%</span></div>`; }
+  h += `</div>`;
+  h += `<div class="panel"><div class="ph"><h3>Notes</h3></div><textarea id="note" placeholder="Context for today (what changed, how you felt, where you were)…">${(S.notes[s] || '').replace(/</g, '&lt;')}</textarea></div>`;
+  h += `<details class="all panel"><summary><span>All days</span><span class="r" style="color:var(--muted);font-weight:500;font-size:12px">blue line = no gym</span></summary><div class="dl">${DAYS.map(d => { const p = dayPct(d);
+    return `<button data-day="${d}" class="${d === s ? 'sel' : ''} ${p >= 1 ? 'full' : ''} ${isNoGym(d) ? 'ng' : ''}">${WD[dow(d)]} ${short(d)}<span class="p">${d > TODAY && !p ? '—' : Math.round(p * 100) + '%'}</span></button>`; }).join('')}</div></details>`;
+  M.innerHTML = h;
+  M.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const i = DAYS.indexOf(SEL) + +b.dataset.go; if (DAYS[i]) { SEL = DAYS[i]; render(); window.scrollTo(0, 0); } });
+  M.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { SEL = b.dataset.day; render(); window.scrollTo(0, 0); });
+  const jt = document.getElementById('jt'); if (jt) jt.onclick = () => { SEL = clampDay(TODAY); render(); };
+  document.getElementById('gym').onclick = () => { S.gym[s] = isNoGym(s) ? 'yes' : 'no'; save(); render(); };
+  M.querySelectorAll('[data-tk]').forEach(b => b.onclick = () => { (S.checks[s] = S.checks[s] || {})[b.dataset.tk] = !(S.checks[s][b.dataset.tk]); save(); render(); });
+  M.querySelectorAll('[data-ms]').forEach(b => b.onclick = () => { const id = b.dataset.ms; if (S.ms[id]) delete S.ms[id]; else S.ms[id] = s <= TODAY ? s : TODAY; save(); render(); });
+  M.querySelectorAll('[data-in]').forEach(i => i.onchange = () => { const k = i.dataset.in, v = i.value.replace(/[$,\s]/g, '');
+    if (v === '' || isNaN(+v)) delete S[k][s]; else S[k][s] = +v; save(); render(); });
+  document.getElementById('note').onchange = e => { S.notes[s] = e.target.value; save(); };
+}
+function fmtMetric(v, metric) { return metric === 'w' ? v.toFixed(1) + ' lb' : v.toFixed(0) + '%'; }
+function renderProg() {
+  const sr = series(METRIC), t = clampDay(TODAY), ti = sr.findIndex(p => p.s === t), now = sr[ti];
+  const mine = now.mine ?? now.plan, plan = now.plan, better = METRIC === 'w' ? plan - mine : mine - plan;
+  const yi = Math.max(0, ti - 1), dChg = METRIC === 'w' ? mine - (sr[yi].mine ?? sr[yi].plan) : mine - (sr[yi].mine ?? sr[yi].plan);
+  const dir = Math.abs(better) < (METRIC === 'w' ? 0.2 : 0.5) ? 'flat' : better > 0 ? 'up' : 'down';
+  document.body.dataset.glow = dir === 'flat' ? 'gold' : dir;
+  const titles = {o: 'Overall progress', w: 'Weight', m: 'Money goals', d: 'M6 deal #1'};
+  let h = `<div class="mtabs">${[['o', 'Overall'], ['w', 'Weight'], ['m', 'Money'], ['d', 'Deal']].map(([k, l]) => `<button class="chip ${METRIC === k ? 'on' : ''}" data-mt="${k}">${l}</button>`).join('')}</div>`;
+  h += `<div class="hero ${dir === 'flat' ? '' : dir}"><div class="lbl">${titles[METRIC]} · ${short(t)}</div><div id="hv">${fmtMetric(mine, METRIC)}</div>
+    <div class="chg ${dir}">${dir === 'down' ? '▼' : '▲'} ${METRIC === 'w' ? Math.abs(better).toFixed(1) + ' lb' : Math.abs(better).toFixed(1) + ' pts'} ${better >= 0 ? 'ahead of' : 'behind'} plan <span>plan: ${fmtMetric(plan, METRIC)}</span></div>
+    <div id="c1"></div><div class="rng">${['1W', '1M', 'ALL'].map(r => `<button data-r="${r}" class="${r === RNG ? 'on' : ''}">${r}</button>`).join('')}</div></div>`;
+  // goal cards
+  const myM = money(MY_PAY, s => +S.spend[s] || 0, t).daily[t], lw = latestWeight(TODAY), wNow = myWeight(t), need = neededPay(TODAY < CFG.start ? CFG.start : TODAY);
+  const ov = series('o')[ti], wP = wPct(wNow), mP = moneyPct(myM), dP = myDeal(t), cks = DAYS.filter(d => d <= TODAY);
+  const habit = cks.length ? cks.reduce((a, d) => a + dayPct(d), 0) / cks.length : 0;
+  const meter = (p, planP) => `<div class="meter"><i style="width:${(p * 100).toFixed(1)}%;background:${p + 1e-9 >= planP ? 'var(--green)' : 'var(--red)'}"></i><u style="left:calc(${(planP * 100).toFixed(1)}% - 1px)"></u></div>`;
+  const pw = PLAN_W[t];
+  h += `<div class="kpis">
+    <div class="kpi"><div class="k"><span>Weight</span><span>${Math.round(wP * 100)}%</span></div><div class="v">${wNow.toFixed(1)} lb</div>${meter(wP, wPct(pw))}
+      <div class="s">Goal ${CFG.wGoal} lb by Feb 28 · plan today ${pw.toFixed(1)} · ${lw ? 'last weigh-in ' + lw[1] + ' (' + short(lw[0]) + ')' : 'no weigh-ins yet'}</div></div>
+    <div class="kpi"><div class="k"><span>Money</span><span>${Math.round(mP * 100)}%</span></div><div class="v">${$(myM.inv)} <span style="font-size:13px;color:var(--muted);font-weight:600">invested</span></div>${meter(mP, moneyPct(PLAN_M.daily[t]))}
+      <div class="s">Card ${$(myM.card)} · savings ${$(myM.cash)} / ${$(CFG.cashGoal)} · invest goal ${$(CFG.investGoal)}<br>Need <b style="color:var(--text)">${$(need)}</b> per check for the ${PAYDAYS.filter(p => p >= (t > TODAY ? CFG.start : TODAY)).length} paydays left (your range ${$(CFG.payMin)}–${$(CFG.payMax)}).</div></div>
+    <div class="kpi"><div class="k"><span>M6 deal #1</span><span>${Math.round(dP * 100)}%</span></div><div class="v">${MS.filter(m => S.ms[m.id]).length} / ${MS.length} <span style="font-size:13px;color:var(--muted);font-weight:600">milestones</span></div>${meter(dP, dealPct(t))}
+      <div class="s">Next: ${(msCurrent(t) || {t: 'closed'}).t}${msCurrent(t) ? ' (by ' + short(msCurrent(t).due) + ')' : ''}</div></div>
+    <div class="kpi"><div class="k"><span>Task check-offs</span><span>${Math.round(habit * 100)}%</span></div><div class="v">${cks.reduce((a, d) => a + Object.values(S.checks[d] || {}).filter(Boolean).length, 0)} <span style="font-size:13px;color:var(--muted);font-weight:600">tasks done</span></div>${meter(habit, 1)}
+      <div class="s">Your own tracking: share of scheduled tasks ticked through today.</div></div></div>`;
+  h += `<div class="panel"><div class="ph"><h3>Settings</h3></div>
+    <div class="set"><div>How unchecked days count<div class="m">Assume done: blank days and paychecks follow the plan. My entries only: only what you log counts.</div></div>
+      <div class="seg"><button data-b="plan" class="${S.basis === 'plan' ? 'on' : ''}">Assume done</button><button data-b="mine" class="${S.basis !== 'plan' ? 'on' : ''}">My entries</button></div></div>
+    <div class="set"><div>Credit card APR<div class="m">Used for interest until the card is paid off.</div></div><div class="inp" style="margin:0"><input id="apr" inputmode="decimal" value="${S.apr}"><span>%</span></div></div>
+    <div class="set"><div>Backup<div class="m">Your data lives in this browser only. Copy it to move devices.</div></div><div style="display:flex;gap:6px"><button class="btn" id="exp">Copy</button><button class="btn" id="imp">Paste</button></div></div>
+    <div class="set"><div>Reset everything</div><button class="btn red" id="rst">Reset</button></div></div>
+    <div class="foot">Plan math: Mifflin–St Jeor BMR × 1.2 plus ACSM incline-walking burn, 3,500 kcal per lb, recalculated daily as weight drops. Paychecks: card first (interest daily), then ${$(CFG.cashGoal)} savings, then investing. These are estimates; your weigh-ins and paychecks steer the plan.</div>`;
+  M.innerHTML = h;
+  draw(sr, ti);
+  M.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { METRIC = b.dataset.mt; render(); });
+  M.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { RNG = b.dataset.r; render(); });
+  M.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { S.basis = b.dataset.b; save(); render(); });
+  document.getElementById('apr').onchange = e => { const v = +e.target.value; if (!isNaN(v) && v >= 0) { S.apr = v; save(); } render(); };
+  document.getElementById('exp').onclick = async () => { const txt = JSON.stringify(S); try { await navigator.clipboard.writeText(txt); alert('Copied. Paste it into Notes to keep a backup.'); } catch (e) { prompt('Copy this backup:', txt); } };
+  document.getElementById('imp').onclick = () => { const t = prompt('Paste a backup:'); if (!t) return; try { const o = JSON.parse(t); if (o && typeof o === 'object') { S = Object.assign(S, o); save(); render(); } } catch (e) { alert('That backup could not be read.'); } };
+  document.getElementById('rst').onclick = () => { if (confirm('Erase every check-off, weigh-in and paycheck on this device?')) { localStorage.removeItem(KEY); location.reload(); } };
+}
+function smoothPath(p) {   // monotone cubic through points
+  if (p.length < 3) return p.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ',' + q[1].toFixed(1)).join('');
+  const n = p.length, d = [], m = [];
+  for (let i = 0; i < n - 1; i++) d.push((p[i + 1][1] - p[i][1]) / (p[i + 1][0] - p[i][0]));
+  m[0] = d[0]; m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+  let s = `M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) { const dx = (p[i + 1][0] - p[i][0]) / 3;
+    s += `C${(p[i][0] + dx).toFixed(1)},${(p[i][1] + m[i] * dx).toFixed(1)} ${(p[i + 1][0] - dx).toFixed(1)},${(p[i + 1][1] - m[i + 1] * dx).toFixed(1)} ${p[i + 1][0].toFixed(1)},${p[i + 1][1].toFixed(1)}`; }
+  return s;
+}
+function draw(sr, ti) {
+  const el = document.getElementById('c1'), W = el.clientWidth || 600, H = 220, Pd = 8, Pb = 18;
+  let a = 0, b = sr.length - 1;
+  if (RNG === '1W') { a = Math.max(0, ti - 6); b = Math.min(sr.length - 1, ti + 1); }
+  if (RNG === '1M') { a = Math.max(0, ti - 29); b = Math.min(sr.length - 1, ti + 3); }
+  const pts = sr.slice(a, b + 1), mineIdx = pts.map((p, i) => p.mine != null ? i : -1).filter(i => i >= 0);
+  const vals = pts.flatMap(p => [p.plan, p.mine]).filter(v => v != null);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (METRIC !== 'w') { lo = Math.min(lo, 0); hi = Math.max(hi, 100); } else { lo = Math.min(lo, CFG.wGoal); hi = Math.max(hi, CFG.w0); }
+  const pd = (hi - lo) * .08 || 1; lo -= pd; hi += pd;
+  const n = pts.length - 1 || 1, x = i => Pd + (W - 2 * Pd) * i / n, y = v => Pd + (H - Pd - Pb) * (1 - (v - lo) / (hi - lo));
+  const behind = (() => { const p = pts[mineIdx[mineIdx.length - 1]]; if (!p) return false; return METRIC === 'w' ? p.mine > p.plan + 0.2 : p.mine < p.plan - 0.5; })();
+  const col = behind ? 'var(--red)' : 'var(--green)', fc = behind ? '#ff5000' : '#00c805';
+  let g = '';
+  const goalV = METRIC === 'w' ? CFG.wGoal : 100;
+  g += `<line x1="0" x2="${W}" y1="${y(goalV).toFixed(1)}" y2="${y(goalV).toFixed(1)}" stroke="#ffd60a" stroke-opacity=".5" stroke-width="1.2" stroke-dasharray="1.5 6" stroke-linecap="round"/>`;
+  g += `<text x="${W - 2}" y="${(y(goalV) - 5).toFixed(1)}" text-anchor="end" style="fill:#ffd60a">Goal ${METRIC === 'w' ? CFG.wGoal + ' lb' : '100%'}</text>`;
+  g += `<path d="${smoothPath(pts.map((p, i) => [x(i), y(p.plan)]))}" fill="none" stroke="#8a8a8e" stroke-width="1.6" stroke-dasharray="4 5"/>`;
+  if (mineIdx.length) { const mp = mineIdx.map(i => [x(i), y(pts[i].mine)]), SP = smoothPath(mp), top = Math.min(...mp.map(q => q[1]));
+    g += `<defs><linearGradient id="plg" gradientUnits="userSpaceOnUse" x1="0" y1="${top.toFixed(1)}" x2="0" y2="${H - Pb}"><stop offset="0" stop-color="${fc}" stop-opacity=".30"/><stop offset="1" stop-color="${fc}" stop-opacity="0"/></linearGradient></defs>`;
+    if (METRIC !== 'w') g += `<path d="${SP}L${mp[mp.length - 1][0].toFixed(1)},${H - Pb}L${mp[0][0].toFixed(1)},${H - Pb}Z" fill="url(#plg)"/>`;
+    g += `<path d="${SP}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round"/>`;
+    const last = mp[mp.length - 1]; g += `<circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="5" fill="${col}"/>`; }
+  const ticks = RNG === 'ALL' ? [0, Math.round(n / 3), Math.round(2 * n / 3), n] : RNG === '1M' ? [0, Math.round(n / 2), n] : [0, n];
+  for (const i of ticks) g += `<text x="${x(i).toFixed(1)}" y="${H - 3}" text-anchor="${i === 0 ? 'start' : i === n ? 'end' : 'middle'}">${short(pts[i].s)}</text>`;
+  g += `<line id="xh" y1="0" y2="${H - Pb}" stroke="#777" opacity="0"/><circle id="dd" r="5" fill="${col}" stroke="#000" stroke-width="2" opacity="0"/><rect id="hit" x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Progress versus plan">${g}</svg>`;
+  const svg = el.querySelector('svg'), xh = svg.querySelector('#xh'), dd = svg.querySelector('#dd'), hv = document.getElementById('hv'), lbl = M.querySelector('.hero .lbl');
+  const base = hv.textContent, baseL = lbl.textContent;
+  const mv = e => { const r = svg.getBoundingClientRect(), px = ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) * W / r.width;
+    const k = Math.max(0, Math.min(n, Math.round((px - Pd) / (W - 2 * Pd) * n))), p = pts[k], v = p.mine ?? p.plan;
+    xh.setAttribute('x1', x(k)); xh.setAttribute('x2', x(k)); xh.setAttribute('opacity', 1);
+    dd.setAttribute('cx', x(k)); dd.setAttribute('cy', y(v)); dd.setAttribute('opacity', 1);
+    hv.textContent = fmtMetric(v, METRIC); lbl.textContent = `${p.mine != null ? 'You' : 'Plan'} · ${short(p.s)} · plan ${fmtMetric(p.plan, METRIC)}`; };
+  const out = () => { xh.setAttribute('opacity', 0); dd.setAttribute('opacity', 0); hv.textContent = base; lbl.textContent = baseL; };
+  const hit = svg.querySelector('#hit');
+  hit.addEventListener('mousemove', mv); hit.addEventListener('touchstart', mv, {passive: true}); hit.addEventListener('touchmove', mv, {passive: true});
+  hit.addEventListener('mouseleave', out); hit.addEventListener('touchend', out);
+}
+function render() {
+  header();
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB));
+  if (TAB === 'today') { document.body.dataset.glow = 'gold'; renderToday(); } else renderProg();
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => { TAB = b.dataset.t; render(); window.scrollTo(0, 0); });
+window.addEventListener('resize', () => { if (TAB === 'prog') render(); });
+render();
+</script>
+</body>
+</html>
