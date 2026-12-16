@@ -97,7 +97,7 @@ table.log td{text-align:right;padding:7px 4px;border-top:1px solid var(--line);f
   <div class="logo">Goal<b>Board</b></div>
   <div class="hdr-r"><b id="cd"></b><br><span>150 lb by Feb 28</span></div>
 </header>
-<nav><button data-t="today" class="on">Today</button><button data-t="prog">Progress</button></nav>
+<nav><button data-t="today" class="on">Today</button><button data-t="prog">Progress</button><button data-t="shop">Groceries</button></nav>
 <main id="m"></main>
 <script>
 /* =========================================================================
@@ -224,7 +224,7 @@ const short = s => `${MO[+s.slice(5, 7) - 1]} ${+s.slice(8, 10)}`;
 /* ---------- saved state ---------- */
 const KEY = 'goalboard.v3';
 let S = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
-S = Object.assign({checks: {}, weight: {}, rest: {}, meals: 1}, S);
+S = Object.assign({checks: {}, weight: {}, rest: {}, meals: 1, shop: {}}, S);
 const save = () => { _req = null; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
 /* ---------- body math ---------- */
@@ -300,7 +300,7 @@ function renderToday() {
   let h = `<div class="daynav"><button class="arr" data-go="-1" aria-label="Previous day">‹</button>
     <div class="dt"><div class="d1">${nice(s)}${s === TODAY ? ' · Today' : ''}</div><div class="d2">Day ${DAYS.indexOf(s) + 1} of ${DAYS.length}${CFG.holidays[s] ? ' · ' + CFG.holidays[s] : ''}</div></div>
     <button class="arr" data-go="1" aria-label="Next day">›</button></div>
-    <div class="chips"><button class="chip ${rest ? 'warn' : 'on'}" id="gym">${rest ? 'Outdoor walk' : 'Gym (treadmill)'} \u21c4</button><span class="chip static">Week: ${wkDone}/${wk.length} walks \u00b7 ${wkGym} gym</span><span class="chip static">${Math.round(dayPct(s) * 100)}% done</span>${s !== clampDay(TODAY) ? '<button class="chip" id="jt">Jump to today</button>' : ''}</div>`;
+    <div class="chips"><button class="chip ${rest ? 'warn' : 'on'}" id="gym">${rest ? 'Outdoor walk' : 'Gym (treadmill)'} \u21c4</button>${s !== clampDay(TODAY) ? '<button class="chip" id="jt">Jump to today</button>' : ''}</div>`;
   // weigh-in
   const pw = PLAN_W[s], w = S.weight[s], diff = w ? w - pw : null;
   h += `<div class="panel"><div class="ph"><h3>Morning weigh-in</h3><span class="r">after the bathroom, before water</span></div>
@@ -407,10 +407,65 @@ function draw() {
   hit.addEventListener('mousemove', mv); hit.addEventListener('touchstart', mv, {passive: true}); hit.addEventListener('touchmove', mv, {passive: true});
   hit.addEventListener('mouseleave', out); hit.addEventListener('touchend', out);
 }
+
+/* ---------- groceries: one Sunday shop covers that Sunday's dinner through Saturday's ---------- */
+const sunOf = s => add(s, -dow(s));
+let SHOPWK = sunOf(TODAY < CFG.start ? CFG.start : TODAY > CFG.end ? CFG.end : TODAY);
+const lb = oz => `${(Math.ceil(oz / 16 * 4) / 4).toFixed(2).replace(/\.?0+$/, '')} lb`;
+const up = (x, step) => Math.ceil(x / step - 1e-9) * step;
+// key -> [section, item name, amount to buy from the week's total of that ingredient (in its recipe unit)]
+const SHOP = {
+  chicken: ['Meat & seafood', 'Boneless skinless chicken breast', t => lb(t / RAW.chicken)],
+  sirloin: ['Meat & seafood', 'Top sirloin steak', t => lb(t / RAW.sirloin)],
+  turkey: ['Meat & seafood', '93% lean ground turkey', t => lb(t / RAW.turkey)],
+  beef: ['Meat & seafood', '93% lean ground beef', t => lb(t / RAW.beef)],
+  shrimp: ['Meat & seafood', 'Raw shrimp, peeled & deveined (frozen is fine)', t => lb(t / RAW.shrimp)],
+  scallops: ['Meat & seafood', 'Sea scallops (frozen is fine)', t => lb(t / RAW.scallops)],
+  broccoli: ['Produce & frozen veg', 'Broccoli florets (fresh or frozen)', t => lb(t * 3.2)],
+  greenbeans: ['Produce & frozen veg', 'Green beans (fresh or frozen)', t => lb(t * 4.4)],
+  stirveg: ['Produce & frozen veg', 'Frozen stir-fry vegetable mix', t => `${up(t * 3, 4)} oz`],
+  peppers: ['Produce & frozen veg', 'Bell peppers + yellow onion', t => `${Math.ceil(t * 0.6)} pepper${Math.ceil(t * 0.6) > 1 ? 's' : ''} + ${Math.ceil(t * 0.4)} onion`],
+  zucchini: ['Produce & frozen veg', 'Zucchini', t => `${Math.ceil(t / 2)} medium`],
+  russet: ['Produce & frozen veg', 'Russet potatoes', t => `${Math.ceil(t)} medium`],
+  sweet: ['Produce & frozen veg', 'Sweet potatoes', t => `${Math.ceil(t)} large`],
+  egg: ['Dairy & eggs', 'Large eggs', t => `${Math.ceil(t)}`],
+  cheddar: ['Dairy & eggs', 'Cheddar (block or shredded)', t => `${up(t, 1)} oz`],
+  parm: ['Dairy & eggs', 'Grated parmesan', t => `${up(t / 5, .5)} oz`],
+  sourcream: ['Dairy & eggs', 'Light sour cream', t => `${Math.ceil(t)} tbsp (small tub)`],
+  rice: ['Pantry', 'Jasmine rice (dry)', t => `${up(t / 3, .25)} cups dry`],
+  pasta: ['Pantry', 'Whole-wheat pasta (dry)', t => `${up(t * 1.9, 1)} oz`],
+  beans: ['Pantry', 'Black beans', t => `${Math.ceil(t / 1.5)} can (15 oz)`],
+  marinara: ['Pantry', 'Marinara sauce', t => `${Math.ceil(t / 3)} jar (24 oz)`],
+  salsa: ['Pantry', 'Jarred salsa', t => `${Math.ceil(t / 2)} jar (16 oz)`],
+  bun: ['Pantry', 'Whole-wheat burger buns', t => `${Math.ceil(t)}`],
+  oil: ['Pantry', 'Olive oil', t => `${up(t, .5)} tbsp (check you have it)`],
+  soy: ['Pantry', 'Soy sauce', t => `${up(t, .5)} tbsp (check you have it)`]
+};
+const SECTIONS = ['Meat & seafood', 'Produce & frozen veg', 'Dairy & eggs', 'Pantry'];
+function renderShop() {
+  const days = [0, 1, 2, 3, 4, 5, 6].map(i => add(SHOPWK, i)).filter(d => d >= CFG.start && d <= CFG.end);
+  const totals = {};
+  for (const d of days) for (const [k, q] of meals(d)[0].items) totals[k] = (totals[k] || 0) + q;
+  const got = S.shop[SHOPWK] || {}, first = sunOf(CFG.start), last = sunOf(CFG.end);
+  let h = `<div class="daynav"><button class="arr" data-sw="-7" aria-label="Previous week" ${SHOPWK <= first ? 'disabled style="opacity:.3"' : ''}>‹</button>
+    <div class="dt"><div class="d1">Week of ${short(SHOPWK)}</div><div class="d2">Shop ${nice(SHOPWK)} · dinners ${short(days[0])}–${short(days[days.length - 1])}</div></div>
+    <button class="arr" data-sw="7" aria-label="Next week" ${SHOPWK >= last ? 'disabled style="opacity:.3"' : ''}>›</button></div>`;
+  h += `<div class="panel"><div class="ph"><h3>Meals this week</h3></div><ul class="ing">${days.map(d => `<li><span class="q" style="flex-basis:38px;text-align:left">${WD[dow(d)]}</span><span>${meals(d)[0].name}</span></li>`).join('')}</ul></div>`;
+  for (const sec of SECTIONS) {
+    const keys = Object.keys(totals).filter(k => SHOP[k] && SHOP[k][0] === sec); if (!keys.length) continue;
+    h += `<div class="panel"><div class="ph"><h3>${sec}</h3></div>${keys.map(k => { const on = !!got[k];
+      return `<div class="task ${on ? 'done' : ''}" style="align-items:center"><div class="bd"><div class="tt" style="font-size:14.5px">${SHOP[k][1]}</div></div><div class="du" style="font-size:13px;color:var(--gold);padding:0">${SHOP[k][2](totals[k])}</div><button class="tk ${on ? 'on' : ''}" data-g="${k}" aria-label="Got it">${on ? '✓' : ''}</button></div>`; }).join('')}</div>`;
+  }
+  h += `<div class="panel"><div class="ph"><h3>Spices</h3></div><div class="dd" style="font-size:13px;color:var(--muted);line-height:1.5">Salt, pepper, garlic powder, paprika, taco seasoning (or chili powder + cumin), Italian seasoning. Optional: lemon, hot sauce, mustard, ketchup.</div></div>
+    <div class="foot">Meat and seafood amounts are raw weights to buy (cooked weights are on each day’s recipe). Rounded up to normal package sizes.</div>`;
+  M.innerHTML = h;
+  M.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const n = add(SHOPWK, +b.dataset.sw); if (n >= first && n <= last) { SHOPWK = n; render(); } });
+  M.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const w = (S.shop[SHOPWK] = S.shop[SHOPWK] || {}); w[b.dataset.g] = !w[b.dataset.g]; save(); render(); });
+}
 function render() {
   header();
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB));
-  if (TAB === 'today') { document.body.dataset.glow = 'gold'; renderToday(); } else renderProg();
+  if (TAB === 'today') { document.body.dataset.glow = 'gold'; renderToday(); } else if (TAB === 'shop') { document.body.dataset.glow = 'gold'; renderShop(); } else renderProg();
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { TAB = b.dataset.t; render(); window.scrollTo(0, 0); });
 window.addEventListener('resize', () => { if (TAB === 'prog') render(); });
