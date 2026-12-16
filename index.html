@@ -100,16 +100,16 @@ table.log td{text-align:right;padding:7px 4px;border-top:1px solid var(--line);f
 <script>
 /* =========================================================================
    GOAL BOARD - diet + exercise only.  174 lb -> 150 lb, Dec 16, 2026 -> Feb 28, 2027
-   5 workout days a week: one 100 min incline walk (3.0 mph, 12%) + curls. 2 rest days a week (no gym).
+   5 workout days a week: one 100 min incline walk (3.5 mph, 10%) + curls. 2 rest days a week (no gym).
    Food: ~1,500 kcal on workout days, ~1,300 on rest days, as 1 meal (default) or 2 meals; 1,800 on holidays.
    Rest days default to Sat + Sun (Feb 18-19 travel instead that week); move them with the chip on any day.
-   Doing every day as written lands ~149.9 lb on Feb 28. Data saves in this browser (localStorage).
+   Doing every day as written lands ~149.5 lb on Feb 28. Data saves in this browser (localStorage).
    ========================================================================= */
 const CFG = {
   start: '2026-12-16', end: '2027-02-28', w0: 174, wGoal: 150,
   heightCm: 162.56, age: 31,                                  // 5'4", male
   kcal: 1500, restKcal: 1300,                                 // workout-day and rest-day calories
-  session: {mins: 100, mph: 3.0, grade: .12},                 // the one cardio workout
+  session: {mins: 100, mph: 3.5, grade: .10}, maxGrade: .15,                 // the one cardio workout
   restDays: [6, 0], restOverride: {'2027-02-18': true, '2027-02-19': true, '2027-02-20': false, '2027-02-21': false},   // Sat+Sun off; travel week swaps
   holidays: {'2026-12-24': 'Christmas Eve', '2026-12-25': 'Christmas Day', '2026-12-31': "New Year's Eve"},
   holidayKcal: 1800
@@ -194,7 +194,7 @@ const isRest = s => S.rest[s] != null ? S.rest[s] : CFG.restOverride[s] != null 
 const defaultRest = s => CFG.restOverride[s] != null ? CFG.restOverride[s] : CFG.restDays.includes(dow(s));
 const kcalFor = (s, rest) => CFG.holidays[s] ? CFG.holidayKcal : rest ? CFG.restKcal : CFG.kcal;
 const BASE = CFG.session.mins;
-// the fixed target line: the original schedule (Sat+Sun off), 100 min every workout day
+// the fixed target line: the original schedule (Sat+Sun off), base minutes every workout day
 const PLAN_W = (() => { const o = {}; let w = CFG.w0, a = CFG.session;
   for (const s of DAYS) { o[s] = w; const r = defaultRest(s);
     w -= (baseTDEE(w) + (r ? 0 : perMin(w, a.mph, a.grade) * BASE) - kcalFor(s, r)) / 3500; }
@@ -204,21 +204,23 @@ const latest = upto => { const k = weighIns().filter(s => s <= upto).pop(); retu
 // start point for the math: your latest weigh-in (or 174 lb on day 1)
 const anchor = () => latest(TODAY) || [CFG.start, CFG.w0];
 const FROM = () => TODAY < CFG.start ? CFG.start : TODAY;   // first day whose minutes are still open
-// Feb 28 weight from the anchor, using your actual rest days: past workout days at 100 min, open days at X min
-function simEnd(X) { const [d0, w0] = anchor(), a = CFG.session; let w = w0;
-  for (const s of DAYS) { if (s < d0) continue; const r = isRest(s), m = r ? 0 : s < FROM() ? BASE : X;
-    w -= (baseTDEE(w) + perMin(w, a.mph, a.grade) * m - kcalFor(s, r)) / 3500; }
+// Feb 28 weight from the anchor, using your actual rest days: past workout days at the base, open days at (grade g, m min)
+function simEnd(g, m) { const [d0, w0] = anchor(), a = CFG.session; let w = w0;
+  for (const s of DAYS) { if (s < d0) continue; const r = isRest(s), open = s >= FROM();
+    const burnD = r ? 0 : open ? perMin(w, a.mph, g) * m : perMin(w, a.mph, a.grade) * BASE;
+    w -= (baseTDEE(w) + burnD - kcalFor(s, r)) / 3500; }
   return w; }
-// minutes needed on every remaining workout day to still reach 150 by Feb 28 (never below 100), in 5-min steps
+// what each remaining workout needs to still reach 150 by Feb 28: raise the incline first (0.5% steps, up to 15%),
+// then add minutes only if 15% isn't enough. Never below the base (100 min at 10%).
 let _req = null;
-function required() { if (_req != null) return _req;
-  if (simEnd(BASE) <= CFG.wGoal) return (_req = BASE);
-  let lo = BASE, hi = 600; for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; simEnd(mid) <= CFG.wGoal ? hi = mid : lo = mid; }
-  return (_req = Math.ceil(hi / 5) * 5); }
-const minsFor = s => isRest(s) ? 0 : s < FROM() ? BASE : required();
-const plan = s => isRest(s) ? null : Object.assign({}, CFG.session, {mins: minsFor(s)});
+function required() { if (_req) return _req; const a = CFG.session;
+  for (let g = a.grade; g <= CFG.maxGrade + 1e-9; g = Math.round((g + .005) * 1000) / 1000)
+    if (simEnd(g, BASE) <= CFG.wGoal) return (_req = {grade: g, mins: BASE});
+  let lo = BASE, hi = 600; for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; simEnd(CFG.maxGrade, mid) <= CFG.wGoal ? hi = mid : lo = mid; }
+  return (_req = {grade: CFG.maxGrade, mins: Math.ceil(hi / 5) * 5}); }
+const plan = s => isRest(s) ? null : s < FROM() ? Object.assign({}, CFG.session) : Object.assign({}, CFG.session, required());
 const dayKcal = s => kcalFor(s, isRest(s));
-const projected = () => simEnd(required());
+const projected = () => { const q = required(); return simEnd(q.grade, q.mins); };
 
 /* ---------- the day ---------- */
 const fr = q => { const w = Math.floor(q), f = Math.round((q - w) * 100) / 100, g = {0.25: '¼', 0.5: '½', 0.75: '¾'}[f] || '';
@@ -243,8 +245,8 @@ function meals(s) {
 function workouts(s) {
   const a = plan(s), lw = latest(s), lb = lw ? lw[1] : PLAN_W[s], T = [];
   if (!a) return T;
-  const m = a.mins, extra = m - BASE;
-  T.push({id: 'am', when: 'Workout', t: `Incline walk \u2014 ${m} min`, d: `Treadmill ${a.mph.toFixed(1)} mph at ${Math.round(a.grade * 100)}% incline \u2248 ${(a.mph * m / 60).toFixed(1)} mi. About ${Math.round(perMin(lb, a.mph, a.grade) * m)} kcal. Split into two blocks if you need to; total time is what counts.${extra > 0 ? ` That's +${extra} min over the base 100 to make up for extra rest days and/or weigh-ins above plan, so you still reach 150 by Feb 28.` : ''}`});
+  const m = a.mins, extra = m - BASE, gUp = Math.round((a.grade - CFG.session.grade) * 1000) / 10;
+  T.push({id: 'am', when: 'Workout', t: `Incline walk \u2014 ${m} min`, d: `Treadmill ${a.mph.toFixed(1)} mph at ${+(a.grade * 100).toFixed(1)}% incline \u2248 ${(a.mph * m / 60).toFixed(1)} mi. About ${Math.round(perMin(lb, a.mph, a.grade) * m)} kcal. Split into two blocks if you need to; total time is what counts.${gUp > 0 || extra > 0 ? ` Raised from the base ${Math.round(CFG.session.grade * 100)}% / ${BASE} min${gUp > 0 ? ` (+${gUp}% incline)` : ''}${extra > 0 ? ` (+${extra} min, incline maxed)` : ''} to make up for extra rest days and/or weigh-ins above plan, so you still reach 150 by Feb 28.` : ''}`});
   T.push({id: 'curls', when: 'After walk', t: 'Burnout curls: 35 \u2192 5 lb', d: '10 curls each arm at 35 lb, then 10 each arm at 30, 25, 20, 15, 10 and 5 lb. 7 weights, 140 curls total; move straight to the next weight.'});
   return T;
 }
@@ -315,7 +317,7 @@ function renderProg() {
       <div class="s">White mark = where the plan has you today.</div></div>
     <div class="kpi"><div class="k">Projected Feb 28</div><div class="v ${proj <= CFG.wGoal + 0.05 ? 'up' : 'down'}">${proj.toFixed(1)} lb</div><div class="s">From your last weigh-in, doing every remaining workout at the required length.</div></div>
     <div class="kpi"><div class="k">Pace needed</div><div class="v">${needWk.toFixed(1)} lb/wk</div><div class="s">${(now - CFG.wGoal).toFixed(1)} lb to go in ${daysLeft} days.</div></div>
-    <div class="kpi"><div class="k">Workout length now</div><div class="v ${required() > BASE ? 'down' : 'up'}">${required()} min</div><div class="s">${required() > BASE ? `+${required() - BASE} min over the base 100 on each of your ${DAYS.filter(d => d >= FROM() && !isRest(d)).length} remaining workout days.` : 'On the base plan: 100 min per workout.'}</div></div>
+    <div class="kpi"><div class="k">Workout now</div><div class="v ${required().grade > CFG.session.grade || required().mins > BASE ? 'down' : 'up'}">${required().mins} min @ ${+(required().grade * 100).toFixed(1)}%</div><div class="s">${required().grade > CFG.session.grade || required().mins > BASE ? `Raised from the base ${BASE} min @ ${Math.round(CFG.session.grade * 100)}% for your ${DAYS.filter(d => d >= FROM() && !isRest(d)).length} remaining workout days.` : `On the base plan: ${BASE} min @ ${Math.round(CFG.session.grade * 100)}%, ${CFG.session.mph} mph.`}</div></div>
     <div class="kpi"><div class="k">Days completed</div><div class="v">${Math.round(done * 100)}%</div><div class="s">Share of workouts, meals and weigh-ins checked off through today.</div></div>
     <div class="kpi"><div class="k">Weigh-ins</div><div class="v">${weighIns().length}</div><div class="s">Daily scale weight swings 1–3 lb with water and salt; watch the trend.</div></div></div>`;
   const wi = weighIns().slice(-10).reverse();
