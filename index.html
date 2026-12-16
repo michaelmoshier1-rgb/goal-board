@@ -100,17 +100,18 @@ table.log td{text-align:right;padding:7px 4px;border-top:1px solid var(--line);f
 <script>
 /* =========================================================================
    GOAL BOARD - diet + exercise only.  174 lb -> 150 lb, Dec 16, 2026 -> Feb 28, 2027
-   5 workout days a week: one 100 min incline walk (3.5 mph, 10%) + curls. 2 rest days a week (no gym).
-   Food: ~1,500 kcal on workout days, ~1,300 on rest days, as 1 meal (default) or 2 meals; 1,800 on holidays.
-   Rest days default to Sat + Sun (Feb 18-19 travel instead that week); move them with the chip on any day.
-   Doing every day as written lands ~149.5 lb on Feb 28. Data saves in this browser (localStorage).
+   A walk every day. Gym days: treadmill 95 min, 3.5 mph, 5% incline (5% is the floor) + curls. Outdoor days (no gym):
+   100 min brisk walk outside at ~3.5 mph. Outdoor days default to Sat + Sun (Feb 18-19 instead that week);
+   flip any day with the chip. Food: anything under 1,300 kcal a day (math assumes 1,300); 1,800 on holidays.
+   Doing every day as written lands ~149.6 lb on Feb 28. Data saves in this browser (localStorage).
    ========================================================================= */
 const CFG = {
   start: '2026-12-16', end: '2027-02-28', w0: 174, wGoal: 150,
   heightCm: 162.56, age: 31,                                  // 5'4", male
-  kcal: 1500, restKcal: 1300,                                 // workout-day and rest-day calories
-  session: {mins: 100, mph: 3.5, grade: .10}, maxGrade: .15,                 // the one cardio workout
-  restDays: [6, 0], restOverride: {'2027-02-18': true, '2027-02-19': true, '2027-02-20': false, '2027-02-21': false},   // Sat+Sun off; travel week swaps
+  kcal: 1300, restKcal: 1300,                                 // gym-day and outdoor-day calories
+  outdoor: {mins: 100, mph: 3.5, grade: 0, out: true},        // walk outside on no-gym days
+  session: {mins: 95, mph: 3.5, grade: .05}, maxGrade: .15, fullMins: 100,   // treadmill: never under 5% incline                 // the one cardio workout
+  restDays: [6, 0], restOverride: {'2027-02-18': true, '2027-02-19': true, '2027-02-20': false, '2027-02-21': false},   // outdoor days: Sat+Sun; travel week swaps
   holidays: {'2026-12-24': 'Christmas Eve', '2026-12-25': 'Christmas Day', '2026-12-31': "New Year's Eve"},
   holidayKcal: 1800
 };
@@ -160,7 +161,7 @@ const roundQ = (k, q) => { const u = FOOD[k][0]; if (u.startsWith('oz')) return 
   if (COUNT.has(k)) return Math.max(.5, Math.round(q * 2) / 2); return Math.max(.25, Math.round(q * 4) / 4); };
 // shrink a dinner to a calorie target; quantities rounded to kitchen-friendly amounts, totals recomputed from them
 const scaleTo = (items, target) => { let best = null;   // try scale factors; keep the rounded version closest to the target
-  for (let f = 0.3; f <= 1.0001; f += 0.005) { const out = items.map(([k, q]) => [k, roundQ(k, q * f)]), d = Math.abs(tot(out)[0] - target);
+  for (let f = 0.3; f <= 1.0001; f += 0.005) { const out = items.map(([k, q]) => [k, roundQ(k, q * f)]), t0 = tot(out)[0], d = t0 > target ? 1e9 : target - t0;   // closest without going over
     if (!best || d < best[0]) best = [d, out]; }
   return best[1]; };
 
@@ -194,31 +195,33 @@ const isRest = s => S.rest[s] != null ? S.rest[s] : CFG.restOverride[s] != null 
 const defaultRest = s => CFG.restOverride[s] != null ? CFG.restOverride[s] : CFG.restDays.includes(dow(s));
 const kcalFor = (s, rest) => CFG.holidays[s] ? CFG.holidayKcal : rest ? CFG.restKcal : CFG.kcal;
 const BASE = CFG.session.mins;
-// the fixed target line: the original schedule (Sat+Sun off), base minutes every workout day
+const outBurn = w => perMin(w, CFG.outdoor.mph, CFG.outdoor.grade) * CFG.outdoor.mins;
+// the fixed target line: default schedule (Sat+Sun outdoor), base treadmill workout on gym days
 const PLAN_W = (() => { const o = {}; let w = CFG.w0, a = CFG.session;
   for (const s of DAYS) { o[s] = w; const r = defaultRest(s);
-    w -= (baseTDEE(w) + (r ? 0 : perMin(w, a.mph, a.grade) * BASE) - kcalFor(s, r)) / 3500; }
+    w -= (baseTDEE(w) + (r ? outBurn(w) : perMin(w, a.mph, a.grade) * BASE) - kcalFor(s, r)) / 3500; }
   o[add(CFG.end, 1)] = w; return o; })();
 const weighIns = () => Object.keys(S.weight).filter(s => +S.weight[s] > 0).sort();
 const latest = upto => { const k = weighIns().filter(s => s <= upto).pop(); return k ? [k, +S.weight[k]] : null; };
 // start point for the math: your latest weigh-in (or 174 lb on day 1)
 const anchor = () => latest(TODAY) || [CFG.start, CFG.w0];
 const FROM = () => TODAY < CFG.start ? CFG.start : TODAY;   // first day whose minutes are still open
-// Feb 28 weight from the anchor, using your actual rest days: past workout days at the base, open days at (grade g, m min)
+// Feb 28 weight from the anchor, using your actual outdoor days: past gym days at the base, open gym days at (grade g, m min)
 function simEnd(g, m) { const [d0, w0] = anchor(), a = CFG.session; let w = w0;
   for (const s of DAYS) { if (s < d0) continue; const r = isRest(s), open = s >= FROM();
-    const burnD = r ? 0 : open ? perMin(w, a.mph, g) * m : perMin(w, a.mph, a.grade) * BASE;
+    const burnD = r ? outBurn(w) : open ? perMin(w, a.mph, g) * m : perMin(w, a.mph, a.grade) * BASE;
     w -= (baseTDEE(w) + burnD - kcalFor(s, r)) / 3500; }
   return w; }
-// what each remaining workout needs to still reach 150 by Feb 28: raise the incline first (0.5% steps, up to 15%),
-// then add minutes only if 15% isn't enough. Never below the base (100 min at 10%).
+// what each remaining gym workout needs to still reach 150 by Feb 28. Order: add treadmill minutes back up to 100
+// at 5%, then raise the incline (0.5% steps, up to 15%) at 100 min, then add minutes past 100. Never below the base.
 let _req = null;
-function required() { if (_req) return _req; const a = CFG.session;
+function required() { if (_req) return _req; const a = CFG.session, F = CFG.fullMins;
+  for (let m = BASE; m <= F; m += 5) if (simEnd(a.grade, m) <= CFG.wGoal) return (_req = {grade: a.grade, mins: m});
   for (let g = a.grade; g <= CFG.maxGrade + 1e-9; g = Math.round((g + .005) * 1000) / 1000)
-    if (simEnd(g, BASE) <= CFG.wGoal) return (_req = {grade: g, mins: BASE});
-  let lo = BASE, hi = 600; for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; simEnd(CFG.maxGrade, mid) <= CFG.wGoal ? hi = mid : lo = mid; }
+    if (simEnd(g, F) <= CFG.wGoal) return (_req = {grade: g, mins: F});
+  let lo = F, hi = 600; for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; simEnd(CFG.maxGrade, mid) <= CFG.wGoal ? hi = mid : lo = mid; }
   return (_req = {grade: CFG.maxGrade, mins: Math.ceil(hi / 5) * 5}); }
-const plan = s => isRest(s) ? null : s < FROM() ? Object.assign({}, CFG.session) : Object.assign({}, CFG.session, required());
+const plan = s => isRest(s) ? Object.assign({}, CFG.outdoor) : s < FROM() ? Object.assign({}, CFG.session) : Object.assign({}, CFG.session, required());
 const dayKcal = s => kcalFor(s, isRest(s));
 const projected = () => { const q = required(); return simEnd(q.grade, q.mins); };
 
@@ -237,16 +240,17 @@ function meals(s) {
             {id: 'meal2', when: 'Dinner', name, kcal: kc - lt[0], prot: 100, tips}];
   }
   const [dn, di] = DINNER[d];
-  if (!two) { const it = kc === CFG.kcal ? di : scaleTo(di, kc), t = tot(it); return [{id: 'meal1', when: 'Dinner · your one meal', name: dn, items: it, kcal: t[0], prot: t[1]}]; }
+  if (!two) { const it = tot(di)[0] <= kc ? di : scaleTo(di, kc), t = tot(it); return [{id: 'meal1', when: 'Dinner · your one meal', name: dn, items: it, kcal: t[0], prot: t[1]}]; }
   const [ln, li] = LUNCH[d], lt = tot(li), dItems = scaleTo(di, kc - lt[0]), dt = tot(dItems);
   return [{id: 'meal1', when: 'Meal 1 · ~2 pm', name: ln, items: li, kcal: lt[0], prot: lt[1]},
           {id: 'meal2', when: 'Meal 2 · dinner', name: dn, items: dItems, kcal: dt[0], prot: dt[1]}];
 }
 function workouts(s) {
   const a = plan(s), lw = latest(s), lb = lw ? lw[1] : PLAN_W[s], T = [];
-  if (!a) return T;
+  if (a.out) { T.push({id: 'am', when: 'Workout', t: `Outdoor walk \u2014 ${a.mins} min`, d: `No gym today. Brisk walk outside at ~${a.mph} mph \u2248 ${(a.mph * a.mins / 60).toFixed(1)} mi; hills are a bonus. About ${Math.round(perMin(lb, a.mph, a.grade) * a.mins)} kcal.`});
+    T.push({id: 'curls', when: 'If you can', t: 'Burnout curls: 35 \u2192 5 lb', d: 'Only if dumbbells are around; otherwise skip today.'}); return T; }
   const m = a.mins, extra = m - BASE, gUp = Math.round((a.grade - CFG.session.grade) * 1000) / 10;
-  T.push({id: 'am', when: 'Workout', t: `Incline walk \u2014 ${m} min`, d: `Treadmill ${a.mph.toFixed(1)} mph at ${+(a.grade * 100).toFixed(1)}% incline \u2248 ${(a.mph * m / 60).toFixed(1)} mi. About ${Math.round(perMin(lb, a.mph, a.grade) * m)} kcal. Split into two blocks if you need to; total time is what counts.${gUp > 0 || extra > 0 ? ` Raised from the base ${Math.round(CFG.session.grade * 100)}% / ${BASE} min${gUp > 0 ? ` (+${gUp}% incline)` : ''}${extra > 0 ? ` (+${extra} min, incline maxed)` : ''} to make up for extra rest days and/or weigh-ins above plan, so you still reach 150 by Feb 28.` : ''}`});
+  T.push({id: 'am', when: 'Workout', t: `Incline walk \u2014 ${m} min`, d: `Treadmill ${a.mph.toFixed(1)} mph at ${+(a.grade * 100).toFixed(1)}% incline \u2248 ${(a.mph * m / 60).toFixed(1)} mi. About ${Math.round(perMin(lb, a.mph, a.grade) * m)} kcal. Split into two blocks if you need to; total time is what counts.${gUp > 0 || extra > 0 ? ` Raised from the base ${BASE} min @ ${Math.round(CFG.session.grade * 100)}%${extra > 0 ? ` (+${extra} min)` : ''}${gUp > 0 ? ` (+${gUp}% incline)` : ''} to make up for extra outdoor days and/or weigh-ins above plan, so you still reach 150 by Feb 28.` : ''}`});
   T.push({id: 'curls', when: 'After walk', t: 'Burnout curls: 35 \u2192 5 lb', d: '10 curls each arm at 35 lb, then 10 each arm at 30, 25, 20, 15, 10 and 5 lb. 7 weights, 140 curls total; move straight to the next weight.'});
   return T;
 }
@@ -261,11 +265,11 @@ function header() { const left = Math.max(0, Math.round((toT(CFG.end) - toT(TODA
 const tk = (id, on) => `<button class="tk ${on ? 'on' : ''}" data-tk="${id}" aria-label="Done">${on ? '✓' : ''}</button>`;
 function renderToday() {
   const s = SEL, c = S.checks[s] || {}, rest = isRest(s);
-  const wk = weekOf(s), wkWork = wk.filter(d => !isRest(d)).length, wkDone = wk.filter(d => (S.checks[d] || {}).am).length;
+  const wk = weekOf(s), wkGym = wk.filter(d => !isRest(d)).length, wkDone = wk.filter(d => (S.checks[d] || {}).am).length;
   let h = `<div class="daynav"><button class="arr" data-go="-1" aria-label="Previous day">‹</button>
     <div class="dt"><div class="d1">${nice(s)}${s === TODAY ? ' · Today' : ''}</div><div class="d2">Day ${DAYS.indexOf(s) + 1} of ${DAYS.length}${CFG.holidays[s] ? ' · ' + CFG.holidays[s] : ''}</div></div>
     <button class="arr" data-go="1" aria-label="Next day">›</button></div>
-    <div class="chips"><button class="chip ${rest ? 'warn' : 'on'}" id="gym">${rest ? 'Rest day' : 'Workout day'} \u21c4</button><span class="chip static ${wkWork < 5 && wk.length === 7 ? 'warn' : ''}">Week: ${wkDone}/${wkWork} workouts</span><span class="chip static">${Math.round(dayPct(s) * 100)}% done</span>${s !== clampDay(TODAY) ? '<button class="chip" id="jt">Jump to today</button>' : ''}</div>`;
+    <div class="chips"><button class="chip ${rest ? 'warn' : 'on'}" id="gym">${rest ? 'Outdoor walk' : 'Gym (treadmill)'} \u21c4</button><span class="chip static">Week: ${wkDone}/${wk.length} walks \u00b7 ${wkGym} gym</span><span class="chip static">${Math.round(dayPct(s) * 100)}% done</span>${s !== clampDay(TODAY) ? '<button class="chip" id="jt">Jump to today</button>' : ''}</div>`;
   // weigh-in
   const pw = PLAN_W[s], w = S.weight[s], diff = w ? w - pw : null;
   h += `<div class="panel"><div class="ph"><h3>Morning weigh-in</h3><span class="r">after the bathroom, before water</span></div>
@@ -273,7 +277,6 @@ function renderToday() {
     <div class="cmp">Plan today <b>${pw.toFixed(1)}</b>${diff == null ? '' : `<br><span class="${diff <= 0.2 ? 'up' : 'down'}" style="font-weight:700">${diff <= 0 ? Math.abs(diff).toFixed(1) + ' lb ahead' : diff.toFixed(1) + ' lb behind'}</span>`}</div></div></div>`;
   // workouts
   h += `<div class="panel"><div class="ph"><h3>Workouts</h3><span class="r">tap ○ when done</span></div>`;
-  if (rest) h += `<div class="task"><div class="tm">Rest</div><div class="bd"><div class="tt">No workout today</div><div class="dd">Rest day (travel or no gym access). Calories are lower today (~${CFG.restKcal.toLocaleString()}) to keep the week on track. Any extra walking is a bonus. Tap \u201cRest day\u201d above to swap it with another day.</div></div></div>`;
   for (const t of workouts(s)) h += `<div class="task ${c[t.id] ? 'done' : ''}"><div class="tm">${t.when}</div><div class="bd"><div class="tt">${t.t}</div><div class="dd">${t.d}</div></div>${tk(t.id, c[t.id])}</div>`;
   h += `</div>`;
   // meals
@@ -287,8 +290,8 @@ function renderToday() {
     h += `</div>`;
   }
   h += `<div class="tot"><span>Day total</span><span><b>${Math.round(kt).toLocaleString()}</b> kcal · <b>${Math.round(pt)}</b> g protein</span></div>
-    <div class="foot">${S.meals === 2 ? 'Same daily calories, split in two. ' : 'Fast until dinner: water, black coffee, tea and diet soda are fine. '}Weigh meat cooked. Swap any protein 1:1 by ounces (chicken, turkey, shrimp, lean beef, fish).</div></div>`;
-  h += `<details class="all panel"><summary><span>All days</span><span style="color:var(--muted);font-weight:500;font-size:12px">blue line = rest day</span></summary><div class="dl">${DAYS.map(d => { const q = dayPct(d);
+    <div class="foot">Eat anything you like as long as the day stays <b style="color:var(--text)">under 1,300 kcal</b>${CFG.holidays[s] ? ' (1,800 today)' : ''}; this is a suggestion that fits. Aim for 110+ g protein to hold onto muscle. Weigh meat cooked.</div></div>`;
+  h += `<details class="all panel"><summary><span>All days</span><span style="color:var(--muted);font-weight:500;font-size:12px">blue line = outdoor day</span></summary><div class="dl">${DAYS.map(d => { const q = dayPct(d);
     return `<button data-day="${d}" class="${d === s ? 'sel' : ''} ${q >= 1 ? 'full' : ''} ${isRest(d) ? 'ng' : ''}">${WD[dow(d)]} ${short(d)}<span class="p">${S.weight[d] ? S.weight[d] + ' lb' : d > TODAY ? '—' : Math.round(q * 100) + '%'}</span></button>`; }).join('')}</div></details>`;
   M.innerHTML = h;
   M.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const i = DAYS.indexOf(SEL) + +b.dataset.go; if (DAYS[i]) { SEL = DAYS[i]; render(); window.scrollTo(0, 0); } });
@@ -317,7 +320,7 @@ function renderProg() {
       <div class="s">White mark = where the plan has you today.</div></div>
     <div class="kpi"><div class="k">Projected Feb 28</div><div class="v ${proj <= CFG.wGoal + 0.05 ? 'up' : 'down'}">${proj.toFixed(1)} lb</div><div class="s">From your last weigh-in, doing every remaining workout at the required length.</div></div>
     <div class="kpi"><div class="k">Pace needed</div><div class="v">${needWk.toFixed(1)} lb/wk</div><div class="s">${(now - CFG.wGoal).toFixed(1)} lb to go in ${daysLeft} days.</div></div>
-    <div class="kpi"><div class="k">Workout now</div><div class="v ${required().grade > CFG.session.grade || required().mins > BASE ? 'down' : 'up'}">${required().mins} min @ ${+(required().grade * 100).toFixed(1)}%</div><div class="s">${required().grade > CFG.session.grade || required().mins > BASE ? `Raised from the base ${BASE} min @ ${Math.round(CFG.session.grade * 100)}% for your ${DAYS.filter(d => d >= FROM() && !isRest(d)).length} remaining workout days.` : `On the base plan: ${BASE} min @ ${Math.round(CFG.session.grade * 100)}%, ${CFG.session.mph} mph.`}</div></div>
+    <div class="kpi"><div class="k">Gym workout now</div><div class="v ${required().grade > CFG.session.grade || required().mins > BASE ? 'down' : 'up'}">${required().mins} min @ ${+(required().grade * 100).toFixed(1)}%</div><div class="s">${required().grade > CFG.session.grade || required().mins > BASE ? `Raised from the base ${BASE} min @ ${Math.round(CFG.session.grade * 100)}% for your ${DAYS.filter(d => d >= FROM() && !isRest(d)).length} remaining gym days.` : `On the base plan: ${BASE} min @ ${Math.round(CFG.session.grade * 100)}%, ${CFG.session.mph} mph.`}</div></div>
     <div class="kpi"><div class="k">Days completed</div><div class="v">${Math.round(done * 100)}%</div><div class="s">Share of workouts, meals and weigh-ins checked off through today.</div></div>
     <div class="kpi"><div class="k">Weigh-ins</div><div class="v">${weighIns().length}</div><div class="s">Daily scale weight swings 1–3 lb with water and salt; watch the trend.</div></div></div>`;
   const wi = weighIns().slice(-10).reverse();
