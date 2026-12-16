@@ -340,11 +340,10 @@ function renderProg() {
     <div class="kpi wide"><div class="k">Progress to 150 lb · ${Math.round(pct * 100)}%</div><div class="v">${lost.toFixed(1)} of ${CFG.w0 - CFG.wGoal} lb lost</div>
       <div class="meter"><i style="width:${(pct * 100).toFixed(1)}%;background:${dir === 'down' ? 'var(--red)' : 'var(--green)'}"></i><u style="left:calc(${(Math.max(0, Math.min(1, (CFG.w0 - planNow) / (CFG.w0 - CFG.wGoal))) * 100).toFixed(1)}% - 1px)"></u></div>
       <div class="s">White mark = where the plan has you today.</div></div>
-    <div class="kpi"><div class="k">Projected Feb 28</div><div class="v ${proj <= CFG.wGoal + 0.05 ? 'up' : 'down'}">${proj.toFixed(1)} lb</div><div class="s">From your last weigh-in, doing every remaining workout at the required length.</div></div>
+    <div class="kpi"><div class="k">Projected Feb 28</div><div class="v ${proj <= CFG.wGoal + 0.05 ? 'up' : 'down'}">${proj.toFixed(1)} lb</div></div>
     <div class="kpi"><div class="k">Pace needed</div><div class="v">${needWk.toFixed(1)} lb/wk</div><div class="s">${(now - CFG.wGoal).toFixed(1)} lb to go in ${daysLeft} days.</div></div>
     <div class="kpi"><div class="k">Gym workout now</div><div class="v ${required().grade > CFG.session.grade || required().mins > BASE ? 'down' : 'up'}">${required().mins} min @ ${+(required().grade * 100).toFixed(1)}%</div><div class="s">${required().grade > CFG.session.grade || required().mins > BASE ? `Raised from the base ${BASE} min @ ${Math.round(CFG.session.grade * 100)}% for your ${DAYS.filter(d => d >= FROM() && !isRest(d)).length} remaining gym days.` : `On the base plan: ${BASE} min @ ${Math.round(CFG.session.grade * 100)}%, ${CFG.session.mph} mph.`}</div></div>
-    <div class="kpi"><div class="k">Days completed</div><div class="v">${Math.round(done * 100)}%</div><div class="s">Share of workouts and weigh-ins checked off through today.</div></div>
-    <div class="kpi"><div class="k">Weigh-ins</div><div class="v">${weighIns().length}</div><div class="s">Daily scale weight swings 1–3 lb with water and salt; watch the trend.</div></div></div>`;
+    <div class="kpi"><div class="k">Days completed</div><div class="v">${Math.round(done * 100)}%</div></div></div>`;
   const wi = weighIns().slice(-10).reverse();
   if (wi.length) h += `<div class="panel"><div class="ph"><h3>Recent weigh-ins</h3></div><table class="log"><tr><th>Date</th><th>Weight</th><th>Plan</th><th>vs plan</th></tr>${wi.map(d => { const df = S.weight[d] - PLAN_W[d];
     return `<tr><td>${nice(d)}</td><td>${(+S.weight[d]).toFixed(1)}</td><td>${PLAN_W[d].toFixed(1)}</td><td class="${df <= 0.2 ? 'up' : 'down'}">${df > 0 ? '+' : ''}${df.toFixed(1)}</td></tr>`; }).join('')}</table></div>`;
