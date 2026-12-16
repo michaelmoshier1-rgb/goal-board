@@ -440,6 +440,18 @@ const SHOP = {
   oil: ['Pantry', 'Olive oil', t => `${up(t, .5)} tbsp (check you have it)`],
   soy: ['Pantry', 'Soy sauce', t => `${up(t, .5)} tbsp (check you have it)`]
 };
+// estimated cost of what you'd buy, at typical NJ supermarket prices (rough; varies by store and sales)
+const lbN = oz => Math.ceil(oz / 16 * 4) / 4;
+const PRICE = {
+  chicken: t => lbN(t / RAW.chicken) * 4.5, sirloin: t => lbN(t / RAW.sirloin) * 11, turkey: t => lbN(t / RAW.turkey) * 6,
+  beef: t => lbN(t / RAW.beef) * 7.5, shrimp: t => lbN(t / RAW.shrimp) * 9, scallops: t => lbN(t / RAW.scallops) * 20,
+  broccoli: t => lbN(t * 3.2) * 3, greenbeans: t => lbN(t * 4.4) * 2.5, stirveg: t => up(t * 3, 4) * .25,
+  peppers: t => Math.ceil(t * .6) * 1.5 + Math.ceil(t * .4) * 1, zucchini: t => Math.ceil(t / 2) * 1.25,
+  russet: t => Math.ceil(t) * .75, sweet: t => Math.ceil(t) * 1.5, egg: t => Math.ceil(t) * .35,
+  cheddar: t => up(t, 1) * .45, parm: t => up(t / 5, .5) * .85, sourcream: () => 2.5,
+  rice: t => up(t / 3, .25) * .45, pasta: t => up(t * 1.9, 1) * .12, beans: t => Math.ceil(t / 1.5) * 1.2,
+  marinara: t => Math.ceil(t / 3) * 3.5, salsa: t => Math.ceil(t / 2) * 3.5, bun: t => Math.ceil(t / 8) * 3.5
+};
 const SECTIONS = ['Meat & seafood', 'Produce & frozen veg', 'Dairy & eggs', 'Pantry'];
 function renderShop() {
   const days = [0, 1, 2, 3, 4, 5, 6].map(i => add(SHOPWK, i)).filter(d => d >= CFG.start && d <= CFG.end);
@@ -456,6 +468,8 @@ function renderShop() {
       return `<div class="task ${on ? 'done' : ''}" style="align-items:center"><div class="bd"><div class="tt" style="font-size:14.5px">${SHOP[k][1]}</div></div><div class="du" style="font-size:13px;color:var(--gold);padding:0">${SHOP[k][2](totals[k])}</div><button class="tk ${on ? 'on' : ''}" data-g="${k}" aria-label="Got it">${on ? '✓' : ''}</button></div>`; }).join('')}</div>`;
   }
   h += `<div class="panel"><div class="ph"><h3>Spices</h3></div><div class="dd" style="font-size:13px;color:var(--muted);line-height:1.5">Salt, pepper, garlic powder, paprika, taco seasoning (or chili powder + cumin), Italian seasoning. Optional: lemon, hot sauce, mustard, ketchup.</div></div>
+    <div class="panel"><div class="ph"><h3>Estimated total</h3><span class="r">this week's list</span></div><div style="font-size:28px;font-weight:800">≈ $${Math.round(Object.keys(totals).reduce((a, k) => a + (PRICE[k] ? PRICE[k](totals[k]) : 0), 0))}</div>
+      <div class="dd" style="font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.45">Typical NJ supermarket prices; actual cost varies by store and sales. Oil, soy sauce and spices not included.</div></div>
     <div class="foot">Meat and seafood amounts are raw weights to buy (cooked weights are on each day’s recipe). Rounded up to normal package sizes.</div>`;
   M.innerHTML = h;
   M.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const n = add(SHOPWK, +b.dataset.sw); if (n >= first && n <= last) { SHOPWK = n; render(); } });
