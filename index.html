@@ -54,6 +54,13 @@ ul.ing{list-style:none}ul.ing li{font-size:13.5px;padding:5px 0;border-bottom:1p
 ul.ing li:last-child{border-bottom:0}ul.ing .q{flex:0 0 46px;color:var(--gold);font-weight:700;text-align:right}
 .sub{font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--gold);margin:14px 0 4px}
 ol.steps{padding-left:20px}ol.steps li{font-size:13.5px;line-height:1.5;padding:5px 0 5px 4px;border-bottom:1px solid var(--line)}ol.steps li:last-child{border-bottom:0}ol.steps li::marker{color:var(--gold);font-weight:800}
+.ov{position:fixed;inset:0;background:#000;z-index:50;padding:calc(10px + env(safe-area-inset-top)) 18px calc(10px + env(safe-area-inset-bottom));overflow:auto}
+.ovh{display:flex;justify-content:space-between;align-items:center;font-size:15px;margin-bottom:4px}.ovh b{color:var(--gold)}
+.ovh button{background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:50%;width:30px;height:30px;font:700 14px inherit;cursor:pointer}
+.ovs{font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--gold);margin:7px 0 0}
+.ovr,.ovt{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;line-height:1.25;padding:1.5px 0;border-bottom:1px solid #1c1c1f}
+.ovr span:last-child{color:var(--text);font-weight:700;white-space:nowrap}
+.ovt{border:0;margin-top:6px;font-weight:800;font-size:14px}
 .tot{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);padding-top:10px}.tot b{color:var(--text)}
 details.all summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;font-weight:700;font-size:14px}
 details.all summary::-webkit-details-marker{display:none}
@@ -130,12 +137,12 @@ const FOOD = {
   salsa: ['cup jarred salsa (cooked)', 80, 3.0], peppers: ['cups sliced bell peppers + onions', 40, 1.2], zucchini: ['cups sliced zucchini', 20, 1.4], cheddar: ['oz cheddar', 115, 7.0], avocado: ['avocado', 240, 3.0],
   oil: ['tbsp olive oil', 120, 0], sourcream: ['tbsp light sour cream', 30, 0.5],
   yogurt: ['cup 0% Greek yogurt', 130, 23], berries: ['cup berries', 70, 1], honey: ['tbsp honey', 64, 0],
-  cottage: ['cup 1% cottage cheese', 163, 28], pasta: ['cup cooked whole-wheat pasta', 175, 7.5],
+  cottage: ['cup 1% cottage cheese', 163, 28], pasta: ['cup cooked pasta', 200, 7.3],
   marinara: ['cup marinara', 140, 4], parm: ['tbsp grated parmesan', 21, 1.9], dressing: ['tbsp light vinaigrette', 35, 0],
-  soy: ['tbsp soy sauce', 10, 1.3], egg: ['large eggs', 72, 6.3], bun: ['whole-wheat bun', 140, 6],
+  soy: ['tbsp soy sauce', 10, 1.3], egg: ['large eggs', 72, 6.3], bun: ['hamburger bun', 120, 4],
   pb: ['tbsp peanut butter', 95, 3.5], banana: ['medium banana', 105, 1.3],
-  deli: ['oz deli turkey breast', 30, 6], wrap: ['8-in whole-wheat tortilla', 130, 4], apple: ['medium apple', 95, 0.5],
-  whites: ['cup liquid egg whites', 126, 26], toast: ['slices whole-wheat toast', 80, 4]
+  deli: ['oz deli turkey breast', 30, 6], wrap: ['8-in flour tortilla', 140, 4], apple: ['medium apple', 95, 0.5],
+  whites: ['cup liquid egg whites', 126, 26], toast: ['slices white toast', 75, 2.5]
 };
 const COUNT = new Set(['egg', 'bun', 'banana', 'apple', 'wrap', 'toast']);   // whole items
 // dinner (index = weekday, 0 = Sun): ~1,500 kcal on its own
@@ -432,11 +439,11 @@ const SHOP = {
   parm: ['Dairy & eggs', 'Grated parmesan', t => `${up(t / 5, .5)} oz`],
   sourcream: ['Dairy & eggs', 'Light sour cream', t => `${Math.ceil(t)} tbsp (small tub)`],
   rice: ['Pantry', 'Jasmine rice (dry)', t => `${up(t / 3, .25)} cups dry`],
-  pasta: ['Pantry', 'Whole-wheat pasta (dry)', t => `${up(t * 1.9, 1)} oz`],
+  pasta: ['Pantry', 'Pasta (dry)', t => `${up(t * 1.9, 1)} oz`],
   beans: ['Pantry', 'Black beans', t => `${Math.ceil(t / 1.5)} can (15 oz)`],
   marinara: ['Pantry', 'Marinara sauce', t => `${Math.ceil(t / 3)} jar (24 oz)`],
   salsa: ['Pantry', 'Jarred salsa', t => `${Math.ceil(t / 2)} jar (16 oz)`],
-  bun: ['Pantry', 'Whole-wheat burger buns', t => `${Math.ceil(t)}`],
+  bun: ['Pantry', 'Hamburger buns', t => `${Math.ceil(t)}`],
   oil: ['Pantry', 'Olive oil', t => `${up(t, .5)} tbsp (check you have it)`],
   soy: ['Pantry', 'Soy sauce', t => `${up(t, .5)} tbsp (check you have it)`]
 };
@@ -452,6 +459,11 @@ const PRICE = {
   rice: t => up(t / 3, .25) * .45, pasta: t => up(t * 1.9, 1) * .12, beans: t => Math.ceil(t / 1.5) * 1.2,
   marinara: t => Math.ceil(t / 3) * 3.5, salsa: t => Math.ceil(t / 2) * 3.5, bun: t => Math.ceil(t / 8) * 3.5
 };
+const SHORT = {shrimp: 'Shrimp, raw peeled', scallops: 'Sea scallops', chicken: 'Chicken breast', sirloin: 'Top sirloin', turkey: 'Ground turkey 93%',
+  beef: 'Ground beef 93%', broccoli: 'Broccoli', greenbeans: 'Green beans', stirveg: 'Frozen stir-fry veg', peppers: 'Peppers + onion',
+  zucchini: 'Zucchini', russet: 'Russet potatoes', sweet: 'Sweet potatoes', egg: 'Eggs', cheddar: 'Cheddar', parm: 'Parmesan',
+  sourcream: 'Light sour cream', rice: 'Jasmine rice', pasta: 'Pasta', beans: 'Black beans', marinara: 'Marinara',
+  salsa: 'Jarred salsa', bun: 'Hamburger buns', oil: 'Olive oil', soy: 'Soy sauce'};
 const SECTIONS = ['Meat & seafood', 'Produce & frozen veg', 'Dairy & eggs', 'Pantry'];
 function renderShop() {
   const days = [0, 1, 2, 3, 4, 5, 6].map(i => add(SHOPWK, i)).filter(d => d >= CFG.start && d <= CFG.end);
@@ -470,9 +482,19 @@ function renderShop() {
   h += `<div class="panel"><div class="ph"><h3>Spices</h3></div><div class="dd" style="font-size:13px;color:var(--muted);line-height:1.5">Salt, pepper, garlic powder, paprika, taco seasoning (or chili powder + cumin), Italian seasoning. Optional: lemon, hot sauce, mustard, ketchup.</div></div>
     <div class="panel"><div class="ph"><h3>Estimated total</h3><span class="r">this week's list</span></div><div style="font-size:28px;font-weight:800">≈ $${Math.round(Object.keys(totals).reduce((a, k) => a + (PRICE[k] ? PRICE[k](totals[k]) : 0), 0))}</div>
       <div class="dd" style="font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.45">Typical NJ supermarket prices; actual cost varies by store and sales. Oil, soy sauce and spices not included.</div></div>
+    <button class="btn" id="showList" style="width:100%;padding:12px;font-size:15px;font-weight:800;border-radius:999px;margin-bottom:12px">List</button>
     <div class="foot">Meat and seafood amounts are raw weights to buy (cooked weights are on each day’s recipe). Rounded up to normal package sizes.</div>`;
   M.innerHTML = h;
   M.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const n = add(SHOPWK, +b.dataset.sw); if (n >= first && n <= last) { SHOPWK = n; render(); } });
+  const total = Math.round(Object.keys(totals).reduce((a, k) => a + (PRICE[k] ? PRICE[k](totals[k]) : 0), 0));
+  document.getElementById('showList').onclick = () => {
+    const ov = document.createElement('div'); ov.className = 'ov';
+    ov.innerHTML = `<div class="ovh"><b>Groceries \u00b7 ${short(days[0])}\u2013${short(days[days.length - 1])}</b><button aria-label="Close">\u2715</button></div>` +
+      SECTIONS.map(sec => { const ks = Object.keys(totals).filter(k => SHOP[k] && SHOP[k][0] === sec); if (!ks.length) return '';
+        return `<div class="ovs">${sec}</div>` + ks.map(k => `<div class="ovr"><span>${SHORT[k] || SHOP[k][1]}</span><span>${SHOP[k][2](totals[k]).replace(' (check you have it)', '')}</span></div>`).join(''); }).join('') +
+      `<div class="ovt"><span>Est. total</span><span>\u2248 $${total}</span></div>`;
+    ov.querySelector('button').onclick = () => ov.remove(); ov.onclick = e => { if (e.target === ov) ov.remove(); };
+    document.body.appendChild(ov); };
   M.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const w = (S.shop[SHOPWK] = S.shop[SHOPWK] || {}); w[b.dataset.g] = !w[b.dataset.g]; save(); render(); });
 }
 function render() {
